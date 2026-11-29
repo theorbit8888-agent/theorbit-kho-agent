@@ -448,17 +448,24 @@ def on_cb(cq, p):
             if a == "doisize" and moi:
                 import giu_don as GD
                 kq, ly = GD.kiem_doi(r.get("Mã đơn"), cu, moi)
-                if kq == "sai":
-                    answer(cq, "Nhanh chưa đúng size", True)
+                if kq != "ok":   # sai size HOẶC bot chưa kiểm được (Nhanh cũ / chưa thấy đơn) → chưa qua bước, cần kho xác nhận tay
                     import khung as KH
-                    return tsend(c, KH.the("Nhanh chưa đổi size – chưa qua bước", r.get("Mã đơn"),
-                                           f"Cần {KH.doi(cu, moi)} nhưng {ly}",
-                                           ["Sửa size trong đơn trên Nhanh", "Bấm lại ✅ Đã đổi size (bot kiểm sau lần đồng bộ kế tiếp)",
-                                            "Đã sửa ở chỗ khác (VD trên sàn) → bấm nút dưới"], "Kho", icon="⚠️"),
-                                 [[{"text": "✅ Đã kiểm tay — đúng rồi", "callback_data": f"ch:v:{r['ID']}:doiep"}]], reply_to=mid)
-                ghi = f" · Nhanh: {ly}" if kq == "ok" else f" · chưa kiểm được Nhanh ({ly})"
+                    if kq == "sai":
+                        answer(cq, "Nhanh chưa đúng size", True)
+                        the_ = KH.the("Nhanh chưa đổi size – chưa qua bước", r.get("Mã đơn"), f"Cần {KH.doi(cu, moi)} nhưng {ly}",
+                                      ["Sửa size trong đơn trên Nhanh", "Bấm lại ✅ Đã đổi size (bot kiểm sau lần đồng bộ kế tiếp)",
+                                       "Đã sửa ở chỗ khác (VD trên sàn) → bấm nút dưới"], "Kho", icon="⚠️")
+                    else:
+                        answer(cq, "Bot chưa kiểm được Nhanh", True)
+                        the_ = KH.the("Bot chưa kiểm được Nhanh – chưa qua bước", r.get("Mã đơn"),
+                                      f"Cần {KH.doi(cu, moi)} nhưng bot không đọc được đơn trên Nhanh ({ly})",
+                                      ["Mở đơn trên Nhanh, xem đã đúng size chưa", "Đúng rồi → bấm nút dưới",
+                                       "Chưa đúng → sửa trên Nhanh rồi bấm lại ✅ Đã đổi size"], "Kho", icon="⚠️")
+                    return tsend(c, the_, [[{"text": "✅ Đã kiểm tay — đúng rồi", "callback_data": f"ch:v:{r['ID']}:doiep"}]],
+                                 reply_to=mid)
+                ghi = f" · Nhanh: {ly}"
             else:
-                ghi = " · kiểm tay" if a == "doiep" else ""
+                ghi = " · kho kiểm tay trên Nhanh" if a == "doiep" else " · không ghi SKU, bot không kiểm Nhanh"
             dong_moi, _ = nhanh_dong(r.get("Mã đơn"))
             f = {"Trạng thái": "Chờ làm", "Nội dung": (str(r.get("Nội dung") or "") + f" — ✅ đã đổi size ({who} "
                  f"{now():%H:%M}){ghi}").strip()}

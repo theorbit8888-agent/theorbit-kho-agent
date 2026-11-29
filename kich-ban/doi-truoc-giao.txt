@@ -24,7 +24,7 @@ bam 1
 # hết chờ đổi → /indon không còn mục giữ lại, /giao TT1003 được
 kho: /giao TT1003
 #
-# 5) KHÔNG áp dụng: ticket đổi trước giao bị kho bấm "đã đổi" khi Nhanh chưa đồng bộ đơn → vẫn đóng, ghi "chưa kiểm được"
+# 5) Nhanh CHƯA có đơn (chưa đồng bộ) → bot KHÔNG kết luận được → chưa đóng, kho phải bấm "Đã kiểm tay" (sửa 29/11)
 la cs
 doitra: /tk
 bam 2
@@ -35,4 +35,6 @@ bam 1
 bam 1
 la kho
 doitra: /xem TT9999
+bam 1
+# kho mở Nhanh xem đúng rồi → bấm Đã kiểm tay → ticket đóng, ghi "kho kiểm tay trên Nhanh"
 bam 1

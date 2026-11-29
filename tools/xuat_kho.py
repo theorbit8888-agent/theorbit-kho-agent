@@ -340,9 +340,11 @@ def bao_in(send=False, luc=None):
                     "Đơn trong mục ⚠️ phải xử lý xong rồi mới gói", "Giao shipper xong: chụp tem, chú thích /giao"],
                    "Kho", icon="🖨", them=[""] + noi_dung_in(ds))
         st["da_bao"] = sorted(set(st["da_bao"]) | {o["id"] for o in ds})
-        print(re.sub(r"<[^>]+>", "", t))
         if send and KF.kchat():
             tsend(KF.kchat(), t)
+            print(f"bao_in {khung_}: đã báo nhóm Kho {len(moi)} đơn mới")   # in ngắn (phòng thử trả stdout về nhóm → khỏi trùng)
+        else:
+            print(re.sub(r"<[^>]+>", "", t))
     else:
         print(f"bao_in {khung_}: không có đơn mới")
     if send:

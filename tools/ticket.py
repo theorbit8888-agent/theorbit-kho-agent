@@ -1029,6 +1029,8 @@ def act(cq, tid, a):
         answer(cq)
         return prompt(chat, mid, tid, "giai_trinh", u, f"📝 {esc(who)} trả lời tin này để giải trình lỗi kho {tid}")
     allowed = [x[1] for x in BTN.get(st, [])]
+    # nút "Đã kiểm tay" nằm trên tin cảnh báo (không có trên thẻ): cho bấm đúng ở bước của nó
+    allowed += {"Chờ kho đổi trong đơn": ["doi_ep"], "Chờ nhập kho QLBH": ["nhap_ep"]}.get(st, [])
     if a not in allowed:
         return answer(cq, f"Ticket đang ở bước: {st}", True)
     answer(cq)
@@ -1058,17 +1060,25 @@ def act(cq, tid, a):
                 ok, ly = NHH.Nhanh().da_nhap(r.get("MVĐ hoàn về"), r.get("Mã đơn")) if NHH.NH.con_moi(240) else (None, "dữ liệu Nhanh cũ")
             except Exception as e:
                 ok, ly = None, f"lỗi đọc Nhanh: {e}"
-            if ok is False:
-                answer(cq, "Nhanh chưa có phiếu nhập trả", True)
+            if not ok:   # chưa có phiếu HOẶC bot chưa kiểm được (Nhanh cũ / chưa thấy đơn) → chưa đóng, cần kho xác nhận tay
                 import khung as KH
-                return tsend(chat, KH.the("Nhanh chưa nhập trả – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
-                                          f"Hàng đã về kho nhưng Nhanh chưa có phiếu nhập trả ({ly})",
-                                          ["Nhập trả trên Nhanh theo SOP (knowledge/SOP_NHANH_HOAN_DOI.md)",
-                                           "Bot tự đóng ticket sau lần đồng bộ kế tiếp", "Đã nhập cách khác → bấm nút dưới"], "Kho", icon="⚠️"),
-                             [[{"text": "✅ Đã kiểm tay — Nhanh có rồi", "callback_data": f"tk:a:{r['ID']}:nhap_ep"}]], reply_to=mid)
-            ghi = f" · Nhanh: {ly}" if ok else f" · chưa kiểm được Nhanh ({ly})"
+                if ok is False:
+                    answer(cq, "Nhanh chưa có phiếu nhập trả", True)
+                    the_ = KH.the("Nhanh chưa nhập trả – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
+                                  f"Hàng đã về kho nhưng Nhanh chưa có phiếu nhập trả ({ly})",
+                                  ["Nhập trả trên Nhanh theo SOP (knowledge/SOP_NHANH_HOAN_DOI.md)",
+                                   "Bot tự đóng ticket sau lần đồng bộ kế tiếp", "Đã nhập cách khác → bấm nút dưới"], "Kho", icon="⚠️")
+                else:
+                    answer(cq, "Bot chưa kiểm được Nhanh", True)
+                    the_ = KH.the("Bot chưa kiểm được Nhanh – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
+                                  f"Bot không đọc được phiếu nhập trả trên Nhanh ({ly})",
+                                  ["Mở Nhanh xem đơn đã nhập trả chưa", "Có rồi → bấm nút dưới",
+                                   "Chưa → nhập trả theo SOP, bot tự đóng sau lần đồng bộ kế tiếp"], "Kho", icon="⚠️")
+                return tsend(chat, the_, [[{"text": "✅ Đã kiểm tay — Nhanh có rồi", "callback_data": f"tk:a:{r['ID']}:nhap_ep"}]],
+                             reply_to=mid)
+            ghi = f" · Nhanh: {ly}"
         else:
-            ghi = " · kiểm tay (Nhanh chưa có phiếu lúc bấm)"
+            ghi = " · kho kiểm tay trên Nhanh"
         upd(r, {"Nhập kho QLBH": f"✓ {who} {now()}{ghi}"}, "nhập kho QLBH" + ghi, who)
         return finish(r, who)
     elif a in ("doi_xong", "doi_ep"):
@@ -1081,17 +1091,26 @@ def act(cq, tid, a):
                 kq, ly = GD.kiem_doi(r.get("Mã đơn"), r.get("SKU khách đang cầm"), r.get("SKU đổi sang"))
             except Exception as e:
                 kq, ly = "chua_ro", f"lỗi đọc Nhanh: {e}"
-            if kq == "sai":
-                answer(cq, "Nhanh chưa đúng size", True)
+            if kq != "ok":   # sai size HOẶC bot chưa kiểm được (Nhanh cũ / chưa thấy đơn) → chưa đóng, cần kho xác nhận tay
                 import khung as KH
-                return tsend(chat, KH.the("Nhanh chưa đổi size – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
-                                          f"Cần {KH.doi(r.get('SKU khách đang cầm'), r.get('SKU đổi sang'))} nhưng {ly}",
-                                          ["Sửa size trong đơn trên Nhanh", "Bấm lại ✅ Kho đã đổi trong đơn (bot kiểm sau lần đồng bộ kế tiếp)",
-                                           "Đã sửa ở chỗ khác (VD trên sàn) → bấm nút dưới"], "Kho", icon="⚠️"),
-                             [[{"text": "✅ Đã kiểm tay — đúng rồi", "callback_data": f"tk:a:{r['ID']}:doi_ep"}]], reply_to=mid)
-            ghi += f" · Nhanh: {ly}" if kq == "ok" else f" · chưa kiểm được Nhanh ({ly})"
+                doi = KH.doi(r.get("SKU khách đang cầm"), r.get("SKU đổi sang"))
+                if kq == "sai":
+                    answer(cq, "Nhanh chưa đúng size", True)
+                    the_ = KH.the("Nhanh chưa đổi size – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
+                                  f"Cần {doi} nhưng {ly}",
+                                  ["Sửa size trong đơn trên Nhanh", "Bấm lại ✅ Kho đã đổi trong đơn (bot kiểm sau lần đồng bộ kế tiếp)",
+                                   "Đã sửa ở chỗ khác (VD trên sàn) → bấm nút dưới"], "Kho", icon="⚠️")
+                else:
+                    answer(cq, "Bot chưa kiểm được Nhanh", True)
+                    the_ = KH.the("Bot chưa kiểm được Nhanh – ticket chưa đóng", f"{r.get('Mã đơn')} (ticket {r['ID']})",
+                                  f"Cần {doi} nhưng bot không đọc được đơn trên Nhanh ({ly})",
+                                  ["Mở đơn trên Nhanh, xem đã đúng size chưa", "Đúng rồi → bấm nút dưới",
+                                   "Chưa đúng → sửa trên Nhanh rồi bấm lại ✅ Kho đã đổi trong đơn"], "Kho", icon="⚠️")
+                return tsend(chat, the_, [[{"text": "✅ Đã kiểm tay — đúng rồi", "callback_data": f"tk:a:{r['ID']}:doi_ep"}]],
+                             reply_to=mid)
+            ghi += f" · Nhanh: {ly}"
         else:
-            ghi += " · kiểm tay (Nhanh chưa khớp lúc bấm)"
+            ghi += " · kho kiểm tay trên Nhanh"
         upd(r, {"Trạng thái": "Đóng", "Ngày đóng": today()}, ghi, who)
     elif a == "da_di":
         upd(r, {"Trạng thái": "Đóng", "Ngày đóng": today()}, "đơn đã đi, không đổi kịp", who)
