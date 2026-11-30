@@ -31,6 +31,17 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
 7. Về bảng 09: đổi cột trạng thái dòng đó **MỚI → HOÀN THÀNH**.
    👉 Từ 28/11 bot tự ghi cột **"Nhập hoàn Nhanh" ✅** sau lần đồng bộ kế tiếp (không cần đổi tay nữa).
 
+### 🤖 13h bot tự nhập hoàn kho (chủ shop chốt 30/11/2026 — `tools/hoan_tu_dong.py`)
+- Mỗi ngày **13h**: kiện kho nhận **hôm qua** ở bảng 09, **✅ Nguyên vẹn**, Nhanh chưa nhập → bot làm y kho làm tay:
+  biên bản hôm nay (TikTok **JT Express** / Shopee **SPX Express**, "Nhận HVC hoàn về", ghi chú "NHẬP HÀNG HOÀN NGÀY dd/mm (bot)";
+  có rồi thì dùng lại) → ô quét chọn **"ID đơn hàng trên sàn TMĐT"** → mã đơn sàn → **SL khách nhận = SL xuất − SL kiện về**
+  (Nhanh hay tự điền SL khách nhận = SL xuất sau khi quét → SL hoàn 0, nên bot luôn tự điền) → kiểm **SL hoàn** từng dòng
+  = món trong kiện → **Xác nhận** → ghi cột "Nhập hoàn Nhanh" ✅ + báo nhóm Kho.
+- Kiện **không nguyên vẹn** (lỗi/bẩn/tráo/thiếu): **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
+- Kiện đổi hàng (tem "-001"): tạo đơn về (mục B) nếu đơn gốc chỉ 1 món; nhiều món → kho chọn bằng `/dondoi_ve`.
+- Không chắc (kho ghi "THỰC NHẬN"/sửa món, món không có trong đơn, tên trên Nhanh không khớp, SL hoàn lệch) → **không Xác nhận**,
+  báo "⚠️ Kho làm tay". Tắt: `knowledge/canh_bao.json` → `"nhap_hoan_tu_dong": false`.
+
 **Kiện lỗi / bị tráo / thiếu** (cột 09 = Không nguyên vẹn / Bị tráo hàng, trạng thái **CHỜ XỬ LÝ**): **KHÔNG nhập hoàn kho trên Nhanh**
 (chủ shop chốt 28/11/2026) — xử lý khiếu nại theo ticket HHV. Bot không nhắc nhập các kiện này.
 

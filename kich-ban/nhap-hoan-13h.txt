@@ -1,0 +1,27 @@
+# NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11): kiện NGUYÊN VẸN kho nhận hôm qua → bot nhập hoàn kho Nhanh;
+# kiện KHÔNG nguyên vẹn để nguyên. Sân thử: không mở Nhanh thật.
+nhanh-don
+la kho
+nhanh-hoan SPXVN2001 74
+nhanh-hoan SPXVN2002 74
+nhanh-hoan TT1002 74
+nhanh-hoan TT1004 74
+# kho quét 4 kiện: 2 nguyên vẹn (Shopee SPXVN2001, TikTok TT1002), 1 bẩn (SPXVN2002), 1 nguyên vẹn nhưng sẽ lỗi khi nhập (TT1004)
+kho: /hoan SPXVN2001
+bam 1
+kho: /hoan SPXVN2002
+bam 2
+kho: /hoan TT1002
+bam 1
+kho: /hoan TT1004
+bam 1
+# hôm nay: 13h chưa đụng (chỉ kiện HÔM QUA)
+hoan13h-xem
+# qua ngày hôm sau 13h
+lui-ngay-09 1
+hoan13h-xem
+htd-loi 589003 dòng "Rivet Washed Shorts - L": SL hoàn 0 ≠ kiện về 1
+hoan13h
+xem SP 09 · HÀNG HOÀN NHẬN
+# lần đồng bộ sau: kiện đã nhập không bị nhập lần 2
+hoan13h

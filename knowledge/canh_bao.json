@@ -111,5 +111,7 @@
     8,
     11,
     14
-  ]
+  ],
+  "nhap_hoan_tu_dong": true,
+  "_ghi_chu_nhap_hoan_tu_dong": "13h bot tự nhập hoàn kho Nhanh cho kiện NGUYÊN VẸN kho nhận hôm qua (hoan_tu_dong.py); kiện xấu để nguyên. false = tắt."
 }

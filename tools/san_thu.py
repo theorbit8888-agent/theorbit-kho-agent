@@ -45,6 +45,9 @@ HƯỚNG DẪN (mỗi dòng):
   nhanh-phieutra MÃ       giả kho nhập hoàn kho / nhập trả trên Nhanh (phiếu nhập trả của đơn gốc)
   nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU]   giả Nhanh: đơn MVĐ_ĐI là đơn đi đổi (nhãn Đơn đi_Đổi, ghi chú "<mã gốc>-Đổi hàng")
   nhanh-donve MÃ_GỐC      giả Nhanh đã có đơn về (Khách trả lại hàng) của đơn gốc
+  hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn kho kiện NGUYÊN VẸN hôm qua (giả Nhanh); hoan13h-xem = chỉ in
+  htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
+  lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
   dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
   dv                      in sổ việc tạo đơn về đổi
@@ -298,6 +301,36 @@ def _dv_gia(v, luu):   # không bao giờ mở Chrome / bấm Nhanh thật
 
 
 don_ve.LAM = _dv_gia
+import hoan_tu_dong  # noqa: E402
+HTD_LOI = {}   # htd-loi MÃ_SÀN lý do → đơn đó dừng khi bot (giả) nhập
+
+
+def nhanh_phieutra(ma):
+    o = NH.don_theo_ma(ma)
+    if not o:
+        return print(f"   (Nhanh chưa có đơn {ma})")
+    p = os.path.join(NH.CACHE, "nhap_tra.json")
+    nt = json.load(open(p)) if os.path.exists(p) else {}
+    nt[o["id"]] = {"bill": str(700000 + len(nt)), "luc": time.strftime("%Y-%m-%d %H:%M:%S"), "nguoi": "Kho Tuấn",
+                   "kho": "", "sp": [[x["ma"], x["sl"], ""] for x in o.get("sp") or []]}
+    json.dump(nt, open(p, "w"))
+    return print(f"   (Nhanh: phiếu nhập trả đơn {o['ma_san'] or o['id']})")
+
+
+def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng "nhập được", trừ đơn ghi ở htd-loi
+    out = {}
+    for k, ds in kq["san"].items():
+        bb = f"3900 - {time.strftime('%d/%m')} - KHO TỔNG - CN QUẬN 2 - {hoan_tu_dong.SAN[k]['hang']}" if ds else ""
+        for ma, d in ds.items():
+            if ma in HTD_LOI:
+                out[ma] = ("loi", HTD_LOI.pop(ma), bb)
+            else:
+                out[ma] = ("ok", ", ".join(f"{s}×{n}" for s, n in d["mon"].items()), bb)
+                nhanh_phieutra(ma)   # Nhanh có phiếu nhập trả sau khi nhập hoàn
+    return out
+
+
+hoan_tu_dong.LAM = _htd_gia
 don_ve.CHAY = don_ve.chay   # chạy ngay (không tách tiến trình)
 TK.init(dict(ENV), start_worker=False)
 TG.S["root"] = SAN
@@ -452,15 +485,7 @@ def dong(line):
         json.dump({"dong_bo": time.strftime("%Y-%m-%d %H:%M")}, open(os.path.join(NH.CACHE, "meta.json"), "w"))
         return print(f"   (Nhanh: đơn {ma} giờ là {sku.upper()})")
     if cmd == "nhanh-phieutra":   # nhanh-phieutra MÃ  → giả kho nhập hoàn / nhập trả trên Nhanh: phiếu nhập trả của đơn gốc
-        o = NH.don_theo_ma(rest.strip())
-        if not o:
-            return print(f"   (Nhanh chưa có đơn {rest.strip()})")
-        p = os.path.join(NH.CACHE, "nhap_tra.json")
-        nt = json.load(open(p)) if os.path.exists(p) else {}
-        nt[o["id"]] = {"bill": str(700000 + len(nt)), "luc": time.strftime("%Y-%m-%d %H:%M:%S"), "nguoi": "Kho Tuấn",
-                       "kho": "", "sp": [[x["ma"], x["sl"], ""] for x in o.get("sp") or []]}
-        json.dump(nt, open(p, "w"))
-        return print(f"   (Nhanh: phiếu nhập trả đơn {o['ma_san'] or o['id']})")
+        return nhanh_phieutra(rest.strip())
     if cmd in ("nhanh-doidi", "nhanh-donve"):   # nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU] · nhanh-donve MÃ_GỐC → giả đơn đi đổi / đơn về trên Nhanh
         p = os.path.join(NH.CACHE, "orders.json")
         od = json.load(open(p))
@@ -481,6 +506,25 @@ def dong(line):
                    "goc_doi": "", "tra_tu": goc["id"]}
         json.dump(od, open(p, "w"))
         return print(f"   (Nhanh: đơn về {nid} trả từ đơn {goc['id']})")
+    if cmd == "hoan13h":   # hoan13h [YYYY-MM-DD] → lượt 13h: nhập hoàn kho kiện nguyên vẹn hôm qua (giả Nhanh)
+        return hoan_tu_dong.chay(True, rest.strip() or None)
+    if cmd == "hoan13h-xem":
+        return hoan_tu_dong.chay(False, rest.strip() or None)
+    if cmd == "htd-loi":   # htd-loi MÃ_SÀN lý do
+        m_, _, l_ = rest.strip().partition(" ")
+        HTD_LOI[m_] = l_ or "Nhanh không ra đơn khi quét"
+        return print(f"   (đơn {m_} sẽ dừng khi bot nhập)")
+    if cmd == "lui-ngay-09":   # lui-ngay-09 N → mọi dòng bảng 09 lùi N ngày (giả "hôm qua")
+        db = json.load(open(DB))
+        for t, rs in db["tables"].items():
+            if "HOÀN NHẬN" in t:
+                for r in rs["rows"]:
+                    if r.get("Ngày"):
+                        from datetime import datetime as _d, timedelta as _td
+                        r["Ngày"] = (_d.strptime(str(r["Ngày"])[:10], "%Y-%m-%d") - _td(days=int(rest.strip() or 1))).strftime("%Y-%m-%d")
+        json.dump(db, open(DB, "w"), ensure_ascii=False)
+        TG._CACHE.clear()
+        return print("   (bảng 09 lùi ngày)")
     if cmd == "dv-bat":   # dv-bat 1|0 → giả chủ shop bật / tắt chế độ Lưu thật của /dondoi_ve
         if rest.strip() == "0":
             os.path.exists(don_ve.BAT_F) and os.remove(don_ve.BAT_F)
