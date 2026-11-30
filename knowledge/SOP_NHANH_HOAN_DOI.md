@@ -37,6 +37,9 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
   có rồi thì dùng lại) → ô quét chọn **"ID đơn hàng trên sàn TMĐT"** → mã đơn sàn → **SL khách nhận = SL xuất − SL kiện về**
   (Nhanh hay tự điền SL khách nhận = SL xuất sau khi quét → SL hoàn 0, nên bot luôn tự điền) → kiểm **SL hoàn** từng dòng
   = món trong kiện → **Xác nhận** → ghi cột "Nhập hoàn Nhanh" ✅ + báo nhóm Kho.
+- Thử thật 30/11/2026 (làm tay đúng các bước bot): dòng 316 (tem 854173248303, TikTok 587321582214612385, SO-B1-RAW-XL×1)
+  → biên bản **3884** "30/11 - KHO TỔNG - CN QUẬN 2 - JT Express" (Nhận HVC hoàn về, Biên bản Tiktok) → đơn hoàn **895201861**
+  "Đơn hoàn một phần · Đã hoàn"; tồn SO-B1-RAW-XL **56 → 57**. Xác nhận xong khung quét vẫn giữ dòng cũ → bot tải lại trang mỗi đơn.
 - Kiện **không nguyên vẹn** (lỗi/bẩn/tráo/thiếu): **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
 - Kiện đổi hàng (tem "-001"): tạo đơn về (mục B) nếu đơn gốc chỉ 1 món; nhiều món → kho chọn bằng `/dondoi_ve`.
 - Không chắc (kho ghi "THỰC NHẬN"/sửa món, món không có trong đơn, tên trên Nhanh không khớp, SL hoàn lệch) → **không Xác nhận**,

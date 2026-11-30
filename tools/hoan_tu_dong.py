@@ -192,6 +192,8 @@ def nhap_1(page, ma, d, log):
     if "ID đơn hàng trên sàn TMĐT" not in (b.inner_text() or ""):
         b.click(); _cho(page, 500)
         b.locator("xpath=..").get_by_text("ID đơn hàng trên sàn TMĐT", exact=True).first.click(); _cho(page, 500)
+    if page.locator("table", has_text="SL xuất").first.locator("tbody tr").count():
+        raise Dung("khung quét còn dòng của đơn trước — không quét tiếp (tránh điền nhầm)")
     o = page.locator("input[placeholder='Nhập mã đơn hàng trên sàn TMĐT']").first
     o.fill(ma); o.press("Enter")
     bang = page.locator("table", has_text="SL xuất").first
@@ -253,18 +255,22 @@ def lam(kq, log):
                 for ma in ds:
                     out[ma] = ("loi", f"biên bản: {e}", "")
                 continue
+            dau = True
             for ma, d in ds.items():
+                if not dau:   # Xác nhận xong khung quét VẪN giữ dòng đơn vừa nhập (thử thật 30/11) → tải lại trang mỗi đơn
+                    page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
+                    try:
+                        bien_ban(page, k, log)
+                    except Exception as e:
+                        out[ma] = ("loi", f"biên bản: {e}", bb)
+                        continue
+                dau = False
                 try:
                     out[ma] = ("ok", nhap_1(page, ma, d, log), bb)
                 except Exception as e:
                     out[ma] = ("loi", str(e)[:200], bb)
                     try:
                         page.screenshot(path=os.path.join(ANH_D, f"{now():%m%d}-{ma}.png"), full_page=True)
-                    except Exception:
-                        pass
-                    page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)   # bỏ phần quét dở (chưa Xác nhận)
-                    try:
-                        bien_ban(page, k, log)
                     except Exception:
                         pass
     finally:
