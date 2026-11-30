@@ -20,8 +20,14 @@ hoan13h-xem
 # qua ngày hôm sau 13h
 lui-ngay-09 1
 hoan13h-xem
+# kho đã tự nhập TT1002 trên Nhanh, ghi "HOÀN THÀNH" ở cột trạng thái tự tạo → bot KHÔNG đụng
+tt-09 TT1002 HOÀN THÀNH
+hoan13h-xem
 htd-loi 589003 dòng "Rivet Washed Shorts - L": SL hoàn 0 ≠ kiện về 1
 hoan13h
 xem SP 09 · HÀNG HOÀN NHẬN
 # lần đồng bộ sau: kiện đã nhập không bị nhập lần 2
 hoan13h
+# /dondoi_ve với đơn kho đã ghi CHỜ XỬ LÝ → chặn
+tt-09 TT1004 CHỜ XỬ LÝ
+kho: /dondoi_ve TT1004 SO-A4-RIVET-L

@@ -71,14 +71,18 @@ def _sku(x):
 
 # ======================= kiểm trước (chỉ đọc) =======================
 def _xau_09(*ds):
-    """Kiện hoàn của các đơn này (đơn gốc + đơn đi đổi) ở bảng 09 bị ghi lỗi/tráo/thiếu?"""
+    """Kiện hoàn của các đơn này (đơn gốc + đơn đi đổi) ở bảng 09 bị ghi lỗi/tráo/thiếu, HOẶC kho đã ghi trạng thái
+    HOÀN THÀNH / CHỜ XỬ LÝ (= đã nhập trên Nhanh, chủ shop chốt 30/11) → lý do không làm."""
     try:
         import nhap_hoan as NHH
         keys = {str(o.get(k) or "").lower() for o in ds if o for k in ("id", "ma_san", "mvd")} - {""}
         for r in TG.rows(TK.HOAN):
             mvd = NH.chuan_ma(r.get("MVĐ"))   # tem JT hoàn "<MVĐ>-001" → MVĐ đơn đi
-            if keys & ({str(r.get(k) or "").lower() for k in ("MVĐ", "Đơn Nhanh")} | {mvd}) and NHH._xau(r):
-                return r.get("Tình trạng")
+            if keys & ({str(r.get(k) or "").lower() for k in ("MVĐ", "Đơn Nhanh")} | {mvd}):
+                if NHH._xau(r):
+                    return r.get("Tình trạng")
+                if NHH.tt_tay(r):
+                    return f"kho đã ghi {NHH.tt_tay(r)} (đã nhập trên Nhanh)"
     except Exception:
         pass
     return ""
@@ -118,7 +122,8 @@ def kiem(ma, sku, sl=1, r=None):
         return None, f"<b>{esc(ma)}</b> đã là đơn trả/đơn về (trả từ đơn {esc(o['tra_tu'])}) → không tạo nữa"
     xau = _xau_09(o, di)
     if xau:
-        return None, f"kiện hoàn của đơn này ghi <b>{esc(xau)}</b> ở bảng 09 → không tạo đơn về, xử lý khiếu nại (ticket HHV)"
+        return None, (f"bảng 09: <b>{esc(xau)}</b> → không tạo đơn về" if "kho đã ghi" in xau else
+                      f"kiện hoàn của đơn này ghi <b>{esc(xau)}</b> ở bảng 09 → không tạo đơn về, xử lý khiếu nại (ticket HHV)")
     if o["ma_san"].upper().endswith("R") or o.get("st") in (71, 72, 74):
         return None, (f"đơn {esc(o['ma_san'] or o['id'])} là đơn trả / hàng sàn hoàn ({esc(o.get('st_ten') or o.get('st'))}) → "
                       "dùng \"Nhập hoàn kho\" trên Nhanh (SOP mục A), không dùng lệnh này")

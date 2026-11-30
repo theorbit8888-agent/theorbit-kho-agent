@@ -100,6 +100,20 @@ class Nhanh:
         return False, f"đơn {o['ma_san'] or o['id']} trên Nhanh: {o.get('st_ten') or o.get('st')}"
 
 
+_TT_TAY = re.compile(r"^\s*(ho[aà]n\s*th[aà]nh|ch[oờ]\s*x[uử]\s*l[yý]|bot\s*d[aã]\s*nh[aậ]p|[đd][aã]\s*nh[aậ]p.*)\s*$", re.I)
+
+
+def tt_tay(r):
+    """Kho đã tự ghi trạng thái ở bảng 09 (cột tự tạo "HOÀN THÀNH" / "CHỜ XỬ LÝ" / "bot da nhap") = ĐÃ NHẬP trên Nhanh
+    (chủ shop chốt 30/11/2026) → bot KHÔNG thao tác Nhanh với dòng này. Cột đó có thể không có tiêu đề nên dò mọi ô."""
+    for k, v in r.items():
+        if k in ("_id", "Sản phẩm", "Ghi chú", "Ảnh", "MVĐ", "Tình trạng"):
+            continue
+        if isinstance(v, str) and _TT_TAY.match(v):
+            return v.strip()
+    return ""
+
+
 def _xau(r):
     return any(x in str(r.get("Tình trạng") or "").lower() for x in ("lỗi", "tráo", "thiếu", "không nguyên"))
 
@@ -112,8 +126,8 @@ def dong_bo(send=False):
     bd = _bat_dau()
     # 1) bảng 09: tự ghi cột "Nhập hoàn Nhanh"
     for r in TG.rows(TK.HOAN, fresh=True):
-        if r.get(COT) or not r.get("Người nhận") or str(r.get("Ngày") or "")[:10] < bd:
-            continue
+        if r.get(COT) or not r.get("Người nhận") or str(r.get("Ngày") or "")[:10] < bd or tt_tay(r):
+            continue   # tt_tay: kho tự ghi HOÀN THÀNH / CHỜ XỬ LÝ → không ghi đè gì vào dòng đó
         ok, ly = N.da_nhap(r.get("MVĐ"), r.get("Đơn Nhanh"))
         if ok:
             if send:
@@ -176,7 +190,7 @@ def nhac(send=False):
     N, ds, bd = Nhanh(), [], _bat_dau()
     for r in TG.rows(TK.HOAN, fresh=True):
         d = str(r.get("Ngày") or "")[:10]
-        if r.get(COT) or not r.get("Người nhận") or d < bd or d > han or _xau(r):
+        if r.get(COT) or not r.get("Người nhận") or d < bd or d > han or _xau(r) or tt_tay(r):
             continue
         ok, ly = N.da_nhap(r.get("MVĐ"), r.get("Đơn Nhanh"))
         if ok is False:

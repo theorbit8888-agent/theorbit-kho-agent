@@ -51,6 +51,14 @@ def bat():
         return True
 
 
+def tu_ngay():
+    """Chỉ đụng kiện nhận TỪ ngày này (dòng 2–298 bảng 09 kho đã nhập tay trước 30/11/2026). canh_bao.json nhap_hoan_tu_ngay."""
+    try:
+        return json.load(open(os.path.join(ROOT, "knowledge", "canh_bao.json"), encoding="utf-8")).get("nhap_hoan_tu_ngay") or "2026-11-30"
+    except Exception:
+        return "2026-11-30"
+
+
 def _sku(x):
     return re.sub(r"\s+", "", str(x or "")).upper().replace("–", "-")
 
@@ -80,11 +88,14 @@ def phan_loai(ngay=None):
     N = NHH.Nhanh()
     kq = {"ngay": ngay, "san": {"tiktok": {}, "shopee": {}}, "doi": [], "xau": [], "da": [], "tay": []}
     for r in TG.rows(TK.HOAN, fresh=True):
-        if str(r.get("Ngày") or "")[:10] != ngay or not r.get("Người nhận"):
+        if str(r.get("Ngày") or "")[:10] != ngay or not r.get("Người nhận") or str(r.get("Ngày") or "")[:10] < tu_ngay():
             continue
         mvd = r.get("MVĐ")
         if r.get(COT) or r.get("Đơn về Nhanh"):
             kq["da"].append((mvd, "bảng 09 đã ghi"))
+            continue
+        if NHH.tt_tay(r):   # kho ghi HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập trên Nhanh → không đụng
+            kq["da"].append((mvd, f"kho ghi {NHH.tt_tay(r)}"))
             continue
         if "Nguyên vẹn" not in str(r.get("Tình trạng") or "") or NHH._xau(r):
             kq["xau"].append((mvd, r.get("Tình trạng") or "chưa ghi tình trạng"))
