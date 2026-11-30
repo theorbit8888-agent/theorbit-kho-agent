@@ -48,6 +48,19 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
 **Kiện lỗi / bị tráo / thiếu** (cột 09 = Không nguyên vẹn / Bị tráo hàng, trạng thái **CHỜ XỬ LÝ**): **KHÔNG nhập hoàn kho trên Nhanh**
 (chủ shop chốt 28/11/2026) — xử lý khiếu nại theo ticket HHV. Bot không nhắc nhập các kiện này.
 
+### Kiện BỊ TRÁO trên Nhanh (video chủ shop 30/11/2026 16:41, ~2,5 phút, có lời — chép bằng nhận giọng nói macOS)
+Bảng 09: lọc **Tình trạng = 🔀 Bị tráo hàng**, cột **TRẠNG THÁI = CHỜ XỬ LÝ** (VD dòng 95: VTPVN9054992961, TikTok
+587162747233994617, OFFSCRIT-M ×1). Trên Nhanh **không cộng tồn** món này (hàng về không phải hàng shop) mà ghi **mất**:
+1. Kênh bán › Sàn TMĐT › Trả hàng hoàn tiền › **Nhập hoàn kho**, tab TikTok/Shopee, chọn biên bản hôm nay (VD 3884 30/11 JT).
+2. Quét mã kiện → dòng sản phẩm: **SL khách nhận 0** (để trống), **SL mất = SL xuất** (1) → **SL hoàn 0**.
+3. Cột **Trạng thái đền bù** = **"Chưa khiếu nại"** (các lựa chọn: Chưa khiếu nại · Đang khiếu nại · Không được đền bù · Đã đền bù).
+4. **Xác nhận** → Nhanh tạo đơn **"<mã đơn sàn>L"** bên TikTok (VD 888991145 "587162747233994617L", trạng thái Thành công).
+5. Kênh bán › TikTok › Đơn hàng → tìm đơn …L → tick → Thao tác › **Đổi trạng thái** → **Thành công** = xong phần kho của 1 đơn tráo
+   (lời chủ shop: "thao tác trạng thái thành công là hoàn thành 1 đơn tráo hàng").
+6. **Khiếu nại trên sàn: CSKH làm** (ticket HHV), không phải kho/bot.
+❓ Chờ chủ shop chốt: bot có tự làm các bước 1–5 không; xong thì ghi TRẠNG THÁI = HOÀN THÀNH?; video dừng trước khi chọn trạng
+thái ở bước 5 (đơn …L đã sẵn Thành công từ 20/11).
+
 **Tra thêm khi không chắc đơn** (video): Shopee Seller Center › *Đơn Trả hàng/Hoàn tiền hoặc Đơn hủy* › tìm theo tên người mua
 (VD đơn GYECHMT4 đã huỷ tự động, khiếu nại bị từ chối → ghi chú ở cột O bảng 09); TikTok Seller Center › *Quản lý đơn hàng*.
 
