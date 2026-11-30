@@ -143,6 +143,12 @@ def dong_bo(send=False):
             out.append(re.sub(r"<[^>]+>", "", t))
             if send and TK.tchat():
                 TK.tsend(TK.tchat(), t)
+    # 4) đơn về đổi bot đã Lưu (don_ve.py): Nhanh có phiếu nhập trả → xong; lâu chưa có → báo kho
+    try:
+        import don_ve
+        out += don_ve.theo_doi(N, send)
+    except Exception as e:
+        print("nhap_hoan: theo dõi đơn về lỗi", e, flush=True)
     if send:
         _luu_st(st)
     for x in out:

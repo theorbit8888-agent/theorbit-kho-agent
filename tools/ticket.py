@@ -76,7 +76,7 @@ BTN = {
                    ("🗑 KH huỷ đổi", "huy")],
     "Chờ tạo đơn đi": [("📦 Đã tạo đơn đi (gõ MVĐ)", "don_di")],
     "Chờ hàng hoàn về": [("📥 Kho nhận hàng hoàn", "nhan"), ("📣 Đã đòi ĐVVC", "doi_dvvc")],
-    "Chờ nhập kho QLBH": [("✅ Đã nhập kho QLBH", "nhap")],
+    "Chờ nhập kho QLBH": [("✅ Đã nhập kho QLBH", "nhap"), ("🤖 Bot tạo đơn về trên Nhanh", "dv")],   # dv: don_ve.py (đơn đổi)
     "Chờ kho đổi trong đơn": [("✅ Kho đã đổi trong đơn", "doi_xong"), ("🚚 Đơn đã đi rồi", "da_di")],
     "Chờ duyệt": [("✅ Duyệt", "duyet"), ("❌ Từ chối", "tuchoi")],
     "Chờ hoàn tiền": [("💸 Đã hoàn tiền KH", "hoan_tien")],
@@ -529,11 +529,18 @@ def card(r, rieng=False):
                   icon="✅" if dong else "🎫", them=them)
 
 
+def a_dv_bo(r):
+    """Nút bot tạo đơn về chỉ cho đơn đổi sau giao (DHS) — đòi hàng hoàn / trả hàng dùng Nhập hoàn kho (SOP mục A)."""
+    return r.get("Loại") != LOAI["doi"][1]
+
+
 def btns(r):
     st = r.get("Trạng thái", "")
     b = BTN.get(st, [])
     if r.get("Loại") == LOAI["tra"][1] and st == "Chờ hàng hoàn về":
         b = [b[0]]
+    if a_dv_bo(r):
+        b = [x for x in b if x[1] != "dv"]
     rows_ = [[{"text": t, "callback_data": f"tk:a:{r['ID']}:{a}"}] for t, a in b]
     return rows_
 
@@ -1050,6 +1057,11 @@ def act(cq, tid, a):
         return
     elif a == "doi_dvvc":
         upd(r, {"Trạng thái": "Chờ hàng hoàn về"} if st == "Chờ đòi ĐVVC" else {}, "đã đòi ĐVVC", who)
+    elif a == "dv":   # bot tạo đơn "Khách trả lại hàng" trên Nhanh (don_ve.py)
+        if a_dv_bo(r):
+            return tsend(chat, "Chỉ đơn đổi sau giao mới tạo đơn về; hàng hoàn sàn dùng Nhập hoàn kho (SOP mục A).", reply_to=mid)
+        import don_ve
+        return don_ve.tu_ticket(r, chat, mid, who)
     elif a in ("nhap", "nhap_ep"):
         if r.get("Nhập kho QLBH"):
             return answer(cq, "Đã nhập rồi")

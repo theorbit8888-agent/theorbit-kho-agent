@@ -12,6 +12,7 @@ Bot Telegram @theorbit_kho_bot lo 3 nhóm: **Kho hàng về & restock**, **Đổ
 | `tools/ticket.py` | ticket đổi/trả/hoàn, lỗi kho → phạt |
 | `tools/kho_flow.py` | /hangve /hoan /chotdi /chothoan /kiemkho /nhanh, cảnh báo cháy hàng |
 | `tools/cua_hang.py` | /moca /chi /thu /ketca /bill /goi /note /hoatoc /chotca |
+| `tools/don_ve.py` | /dondoi_ve + nút ticket DHS: bot tạo đơn về đổi trên Nhanh (mặc định xem trước, chủ shop `/dondoi_ve bat` mới Lưu) |
 | `tools/nhanh.py` | đọc Nhanh.vn bằng Chrome (Playwright, hồ sơ riêng) |
 | `tools/lark.py` | đọc/ghi Lark Base + Sheet, nhắc 9h |
 | `tools/install_launchd.sh` | cài job chạy nền trên Mac chủ shop |

@@ -43,6 +43,9 @@ HƯỚNG DẪN (mỗi dòng):
   dubao                   chạy nhắc đặt hàng buổi sáng (bot nhắn riêng chủ shop, có nút)
   nhanh-sp MVĐ SKU        giả kho sửa sản phẩm trong đơn trên Nhanh (đổi size trước khi giao)
   nhanh-phieutra MÃ       giả kho nhập hoàn kho / nhập trả trên Nhanh (phiếu nhập trả của đơn gốc)
+  dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
+  dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
+  dv                      in sổ việc tạo đơn về đổi
   baoin HH:MM             giả lượt đồng bộ lúc HH:MM: báo in đơn tự động (8h/11h/14h, chỉ khi có đơn mới)
   nhaphoan                như sau mỗi lần đồng bộ Nhanh: tick bảng 09, đóng ticket QLBH, kiểm SKU đơn đi đổi
   nhaphoan-nhac           như 10/14/18h: kiện nguyên vẹn đã nhận mà Nhanh chưa nhập hoàn
@@ -272,6 +275,28 @@ hoan_san.CHO = os.path.join(SAN, "hoan_cho_san.json")
 hoan_san.KHO_LUC = os.path.join(SAN, "hoan_kho_luc.json")
 hoan_san.LOI_DOC = os.path.join(SAN, "hoan_san_loi.json")
 hoan_san.LDH.OUT = os.path.join(SAN, "ly-do-hoan.md")
+import don_ve  # noqa: E402
+don_ve.STATE_F = os.path.join(SAN, "don_ve.json")
+don_ve.BAT_F = os.path.join(SAN, "don_ve_bat")
+DV_LOI = [""]   # dv-loi <lý do>: lần chạy giả kế tiếp dừng ở bước đó
+
+
+def _dv_gia(v, luu):   # không bao giờ mở Chrome / bấm Nhanh thật
+    b = [f"mở nhanh.vn/order/manage/add2?idReturn={v['id_goc']}", "✓ Khách trả lại hàng + ID đơn gốc",
+         f"✓ kho {don_ve.KHO_TEN}", f"✓ món {v['sku']} × {v['sl']}", f"✓ nhãn {don_ve.NHAN}", "✓ tick Tự vận chuyển",
+         "✓ chiết khấu 100%"]
+    if DV_LOI[0]:
+        loi, DV_LOI[0] = DV_LOI[0], ""
+        return {"buoc": b[:3], "anh": [], "id_ve": "", "loi": "Dừng: " + loi, "luu": luu}
+    id_ve = ""
+    if luu:
+        id_ve = str(990000000 + int(time.time()) % 100000)
+        b += [f"✓ đã Lưu, đơn về {id_ve}", f"✓ đơn {id_ve} → Thành công"]
+    return {"buoc": b, "anh": [], "id_ve": id_ve, "loi": "", "luu": luu}
+
+
+don_ve.LAM = _dv_gia
+don_ve.CHAY = don_ve.chay   # chạy ngay (không tách tiến trình)
 TK.init(dict(ENV), start_worker=False)
 TG.S["root"] = SAN
 
@@ -434,6 +459,19 @@ def dong(line):
                        "kho": "", "sp": [[x["ma"], x["sl"], ""] for x in o.get("sp") or []]}
         json.dump(nt, open(p, "w"))
         return print(f"   (Nhanh: phiếu nhập trả đơn {o['ma_san'] or o['id']})")
+    if cmd == "dv-bat":   # dv-bat 1|0 → giả chủ shop bật / tắt chế độ Lưu thật của /dondoi_ve
+        if rest.strip() == "0":
+            os.path.exists(don_ve.BAT_F) and os.remove(don_ve.BAT_F)
+        else:
+            open(don_ve.BAT_F, "w").write("san thu\n")
+        return print("   (đơn về đổi: " + ("LƯU THẬT" if don_ve.bat() else "xem trước") + ")")
+    if cmd == "dv-loi":   # dv-loi <lý do> → lần bot chạy Nhanh kế tiếp (giả) dừng giữa chừng
+        DV_LOI[0] = rest.strip() or "không thấy ô Nhãn"
+        return print("   (lần chạy kế tiếp sẽ dừng: " + DV_LOI[0] + ")")
+    if cmd == "dv":   # in sổ việc đơn về
+        for v in don_ve.st_doc().values():
+            print("  ", v["id"], v.get("ma_san"), v["sku"], v["sl"], don_ve.TT_TEN.get(v.get("tt")), v.get("id_ve", ""))
+        return
     if cmd == "baoin":   # baoin HH:MM → giả lượt đồng bộ lúc HH:MM: báo in đơn theo giờ (8h/11h/14h, chỉ khi có đơn mới)
         h, mi = (int(x) for x in (rest.strip() or time.strftime("%H:%M")).split(":"))
         from datetime import datetime as _dt

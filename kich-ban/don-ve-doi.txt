@@ -1,0 +1,66 @@
+# ĐƠN VỀ ĐỔI — bot tự tạo đơn "Khách trả lại hàng" trên Nhanh (video chủ shop 27/11, bài dạy D010 30/11). Sân thử: KHÔNG mở Nhanh thật.
+nhanh-don
+# --- ticket DHS: khách đổi TT1003 size L → M, CS tạo đơn đi, hàng L khách trả về kho nguyên vẹn
+la cs
+doitra: /tk
+bam 1
+rieng: Mã đơn: TT1003\
+Tên KH: Test\
+SĐT: 0900000000\
+Địa chỉ: 1 Lê Lợi Q1\
+SKU: SO-A4-RIVET-L → M\
+Bù thêm: 0
+bam 1
+bam 5
+bam 1
+doitra: /xem TT1003
+bam 1
+nhanh-sp GHN3001 SO-A4-RIVET-M
+tra GHN3001 SPXVN2003
+la kho
+doitra: /xem TT1003
+bam 1
+bam 1
+# 1) ticket ở "Chờ nhập kho QLBH" → nút 2 "🤖 Bot tạo đơn về trên Nhanh" → thẻ xác nhận (chế độ XEM TRƯỚC)
+doitra: /xem TT1003
+bam 2
+# bấm ✅ → bot điền form (giả), báo XEM TRƯỚC, không Lưu
+bam 1
+dv
+# 2) gõ lệnh lần nữa cho cùng đơn → bot chặn (đã có việc)
+kho: /dondoi_ve TT1003 SO-A4-RIVET-L
+# --- KHÔNG ÁP DỤNG ---
+# 3) SKU sai (ghi món đổi sang thay vì món trả về) → chặn
+kho: /dondoi_ve TT1004 SO-A4-RIVET-M
+# 4) đơn Nhanh chưa có → chặn
+kho: /dondoi_ve KHONGCO123 SO-A4-RIVET-L
+# 5) Nhanh đã có phiếu nhập trả → chặn (tránh cộng tồn 2 lần)
+nhanh-phieutra TT1002
+kho: /dondoi_ve TT1002 SO-A4-RIVET-L
+# 6) kiện hoàn bị tráo ở bảng 09 → chặn, khiếu nại HHV
+nhanh-hoan SPXVN2001 74
+kho: /hoan SPXVN2001
+bam 3
+kho: /dondoi_ve SPXVN2001 SO-A4-RIVET-L
+# 7) người thường gõ bật Lưu thật → không cho
+kho: /dondoi_ve bat
+# --- BẬT LƯU THẬT (chủ shop) ---
+la chu
+kho: /dondoi_ve bat
+la kho
+# 8) bot chạy giữa chừng thì dừng → báo kho, đơn CHƯA lưu
+dv-loi không thấy ô Nhãn
+kho: /dondoi_ve TT1004 SO-A4-RIVET-L
+bam 1
+# 9) chạy lại đầy đủ (việc lỗi không chặn tạo lại) → Lưu + Thành công
+kho: /dondoi_ve TT1004 SO-A4-RIVET-L
+bam 1
+dv
+# 10) Nhanh có phiếu nhập trả của TT1004 → lần đồng bộ sau: việc xong
+nhanh-phieutra TT1004
+nhaphoan
+dv
+# 11) huỷ thẻ
+kho: /dondoi_ve TT1001 SO-A4-RIVET-L
+bam 2
+dv

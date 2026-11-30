@@ -43,6 +43,7 @@ MO_TA = {
     "/doihoan": "Đòi hàng hoàn (bom, quá hạn, thất lạc)",
     "/suco": "Sự cố giao hàng",
     "/hoan": "Kiện hoàn về kho: /hoan MVĐ (hoặc chụp tem)",
+    "/dondoi_ve": "Bot tạo đơn về đổi trên Nhanh: /dondoi_ve mã-đơn-gốc SKU-khách-trả",
     "/xem": "Xem ticket: /xem mã-đơn | MVĐ | ID",
     "/dangdo": "Ticket đang dở",
     # cửa hàng
@@ -77,7 +78,7 @@ AN = {"/ticket", "/start", "/dangnhapnhanh"}   # bí danh / lệnh hệ thống 
 def _nap():
     """Nạp mọi module đăng ký lệnh (như listener) rồi trả registry của ticket.py."""
     import ticket as TK
-    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot"):
+    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot", "don_ve"):
         try:
             __import__(m)
         except Exception as e:

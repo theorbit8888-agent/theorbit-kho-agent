@@ -60,6 +60,19 @@ Shopee, đổi size XL→L, phí 25k"*). Khi áo **XL** khách gửi về tới 
    👉 Từ 28/11 bot tự tick + đóng ticket khi Nhanh có phiếu nhập trả của đơn gốc. Kho bấm "Đã nhập kho QLBH" mà Nhanh
    chưa có phiếu → bot nhắc nhập trước (có nút "Đã kiểm tay" nếu nhập cách khác).
 
+### 🤖 Bot tự làm mục B (từ 30/11/2026 — `tools/don_ve.py`, bài dạy D010)
+- Ticket DHS ở bước **"Chờ nhập kho QLBH"** → nút **🤖 Bot tạo đơn về trên Nhanh**, hoặc gõ
+  `/dondoi_ve <mã đơn gốc> <SKU khách trả> [SL]` (nhóm Kho / Đổi trả). Bot kiểm trước rồi gửi thẻ → bấm **✅ Làm**.
+- Bot mở Chrome riêng (hồ sơ đăng nhập của `nhanh.py`) làm y video: `order/manage/add2?idReturn=<ID gốc>` (= ≡ › *Tạo phiếu
+  trả hàng*) → kiểm Khách trả lại hàng + ID gốc + KHO TỔNG Q2 → bỏ món khách không trả / sửa SL → nhãn **Đơn về_Đổi** →
+  ghi chú mã đơn sàn → tick **Tự vận chuyển** → chiết khấu **100%** → (F9) Lưu → Danh sách đơn › Thao tác › Đổi trạng thái ›
+  **Thành công**. Bước nào không chắc → dừng, chụp màn hình, **không Lưu**.
+- **Công tắc**: mặc định **xem trước** (điền form + chụp ảnh, KHÔNG Lưu — kho tự Lưu). Chủ shop xem ảnh đúng vài lần thì
+  gõ `/dondoi_ve bat` (tắt: `/dondoi_ve tat`).
+- Bot **không làm**: kiện tráo/lỗi/thiếu · Nhanh chưa thấy đơn gốc · Nhanh đã có phiếu nhập trả / đơn trả · hàng sàn hoàn
+  (dùng mục A) · SKU không có trong đơn gốc (ghi món TRẢ VỀ, không phải món đổi sang).
+- Đã Lưu mà 15 phút sau Nhanh chưa có phiếu nhập trả → bot báo kho kiểm trạng thái.
+
 **Đơn đi đổi**: CS tạo trên Nhanh (sản phẩm = SKU **đổi sang**, nhãn **Đơn đi_Đổi**). Khi CS gõ MVĐ đơn đi vào ticket, bot đối
 chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi trả 1 lần.
 
