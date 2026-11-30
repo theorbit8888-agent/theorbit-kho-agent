@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11/2026): kiện hoàn kho nhận HÔM QUA (bảng 09) mà Nhanh chưa nhập →
-bot tự nhập hoàn kho trên Nhanh. Kiện KHÔNG nguyên vẹn (lỗi/bẩn/tráo/thiếu) → để nguyên, KHÔNG nhập (giữ khiếu nại HHV).
+bot tự nhập hoàn kho trên Nhanh. Kiện lỗi/bẩn/thiếu → để nguyên, KHÔNG nhập (giữ khiếu nại HHV).
+Kiện BỊ TRÁO (video chủ shop 30/11 16:41) → nhập SL MẤT (không cộng tồn) + đền bù "Chưa khiếu nại" → Nhanh tạo đơn
+"<mã sàn>L" → Đổi trạng thái Thành công; CSKH khiếu nại sàn. Làm xong ghi cột TRẠNG THÁI = HOÀN THÀNH.
 
 Phân loại từng dòng 09 (Ngày = hôm qua, ✅ Nguyên vẹn, cột "Nhập hoàn Nhanh" trống):
   • Nhanh đã nhập rồi (phiếu nhập trả / đơn trả R / Đã chuyển hoàn) → bỏ qua (nhap_hoan.dong_bo tự ✅)
@@ -33,6 +35,7 @@ import nhanh as NH  # noqa: E402
 ROOT = TK.ROOT
 ANH_D = os.path.join(ROOT, "logs", "hoan_tu_dong")
 COT = "Nhập hoàn Nhanh"
+COT_TT = "TRẠNG THÁI"   # cột kho tự tạo ở bảng 09 (HOÀN THÀNH / CHỜ XỬ LÝ); bot làm xong ghi HOÀN THÀNH (chủ shop chốt 30/11)
 SAN = {"tiktok": {"app": "8855", "hang": "JT Express", "bb": "Biên bản Tiktok", "ten": "TikTok"},
        "shopee": {"app": "8195", "hang": "SPX Express", "bb": "Biên bản Shopee", "ten": "Shopee"}}
 KHO_TEN = "KHO TỔNG - CN QUẬN 2"
@@ -97,18 +100,23 @@ def phan_loai(ngay=None):
         if NHH.tt_tay(r):   # kho ghi HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập trên Nhanh → không đụng
             kq["da"].append((mvd, f"kho ghi {NHH.tt_tay(r)}"))
             continue
-        if "Nguyên vẹn" not in str(r.get("Tình trạng") or "") or NHH._xau(r):
+        trao = "tráo" in str(r.get("Tình trạng") or "").lower()   # video 30/11: tráo → nhập SL MẤT, không cộng tồn
+        if not trao and ("Nguyên vẹn" not in str(r.get("Tình trạng") or "") or NHH._xau(r)):
             kq["xau"].append((mvd, r.get("Tình trạng") or "chưa ghi tình trạng"))
             continue
-        ok, ly = N.da_nhap(mvd, r.get("Đơn Nhanh"))
-        if ok:
-            kq["da"].append((mvd, ly))
-            continue
+        if not trao:
+            ok, ly = N.da_nhap(mvd, r.get("Đơn Nhanh"))
+            if ok:
+                kq["da"].append((mvd, ly))
+                continue
         o = NH.don_theo_ma(r.get("Đơn Nhanh")) or NH.don_theo_ma(mvd)
         if not o:
             kq["tay"].append((mvd, "Nhanh chưa thấy đơn"))
             continue
-        if o.get("goc_doi") or str(mvd or "").endswith("-001"):
+        if trao and o.get("ma_san") and NH.don_theo_ma(o["ma_san"] + "L"):
+            kq["da"].append((mvd, f"Nhanh đã có đơn mất {o['ma_san']}L"))
+            continue
+        if not trao and (o.get("goc_doi") or str(mvd or "").endswith("-001")):
             kq["doi"].append({"r": r, "o": o})
             continue
         if o["kenh"] not in SAN:
@@ -123,7 +131,11 @@ def phan_loai(ngay=None):
         if sai:
             kq["tay"].append((mvd, "món kiện không có trong đơn: " + ", ".join(sai)))
             continue
-        d = kq["san"][o["kenh"]].setdefault(o["ma_san"], {"o": o, "rows": [], "mon": {}, "ten": {}})
+        d = kq["san"][o["kenh"]].setdefault(o["ma_san"], {"o": o, "rows": [], "mon": {}, "ten": {}, "trao": trao})
+        if d["trao"] != trao:
+            kq["tay"].append((mvd, "cùng đơn có kiện nguyên vẹn lẫn kiện tráo"))
+            del kq["san"][o["kenh"]][o["ma_san"]]
+            continue
         d["rows"].append(r)
         for s, n, ten in mon:
             d["mon"][s] = d["mon"].get(s, 0) + n
@@ -209,23 +221,75 @@ def nhap_1(page, ma, d, log):
         ten, xuat = (o_[1].inner_text() or "").strip(), int(re.sub(r"\D", "", o_[3].inner_text() or "0") or 0)
         sku = next((s for s in con if _ten_khop(ten, d["ten"][s], s)), None)
         ve = min(con.pop(sku), xuat) if sku else 0
-        nhan = tr.locator("input[type=number]").first
-        nhan.click(click_count=3); page.keyboard.type(str(xuat - ve), delay=60); page.keyboard.press("Tab"); _cho(page, 600)
+        so = tr.locator("input[type=number]")
+        so.nth(0).click(click_count=3); page.keyboard.type(str(xuat - ve), delay=60); page.keyboard.press("Tab"); _cho(page, 600)
+        if d.get("trao") and ve:   # kiện tráo: món đáng lẽ về = MẤT (không cộng tồn), đền bù "Chưa khiếu nại" (CSKH khiếu nại)
+            so.nth(1).click(click_count=3); page.keyboard.type(str(ve), delay=60); page.keyboard.press("Tab"); _cho(page, 600)
+            db = tr.locator("select").last
+            db.select_option(label="Chưa khiếu nại"); _cho(page, 400)
+            if "Chưa khiếu nại" not in (db.locator("option:checked").inner_text() or ""):
+                raise Dung(f"dòng \"{ten}\": chưa chọn được \"Chưa khiếu nại\"")
         hoan = int(re.sub(r"\D", "", o_[6].inner_text() or "0") or 0)
-        if hoan != ve:
-            raise Dung(f"dòng \"{ten}\": SL hoàn {hoan} ≠ kiện về {ve}")
+        can = 0 if d.get("trao") else ve
+        if hoan != can:
+            raise Dung(f"dòng \"{ten}\": SL hoàn {hoan} ≠ {can}" + (" (tráo: phải 0, ghi SL mất)" if d.get("trao") else ""))
     if con:
         raise Dung("không khớp được món trên Nhanh: " + ", ".join(con))
     truoc = page.locator("table", has_text="Loại đơn").first.locator("tbody tr").count()
     page.locator("button.btn-success", has_text="Xác nhận").first.click()
-    for _ in range(20):
-        _cho(page, 800)
-        if page.locator("table", has_text="Loại đơn").first.locator("tbody tr").count() > truoc:
-            break
+    if d.get("trao"):   # đơn tráo (SL hoàn 0) không hiện ở bảng dưới → kiểm bằng đơn "<mã sàn>L" ở bước sau
+        _cho(page, 4000)
     else:
-        raise Dung("bấm Xác nhận nhưng chưa thấy đơn trong \"Đơn hàng đã xác nhận hoàn\"")
+        for _ in range(20):
+            _cho(page, 800)
+            if page.locator("table", has_text="Loại đơn").first.locator("tbody tr").count() > truoc:
+                break
+        else:
+            raise Dung("bấm Xác nhận nhưng chưa thấy đơn trong \"Đơn hàng đã xác nhận hoàn\"")
     log(f"✓ {ma}: " + ", ".join(f"{s}×{n}" for s, n in d["mon"].items()))
     return ", ".join(f"{s}×{n}" for s, n in d["mon"].items())
+
+
+KENH_URL = {"tiktok": ("tiktok", 48), "shopee": ("shopee", 42)}
+
+
+def don_l_thanh_cong(page, k, ma, log):
+    """Kiện tráo: Nhanh tạo đơn "<mã sàn>L" → Thao tác › Đổi trạng thái › Thành công (video 30/11: "trạng thái thành công
+    là hoàn thành 1 đơn tráo hàng"). Đã Thành công thì thôi. → ID đơn L."""
+    ten, kenh = KENH_URL[k]
+    url = f"https://nhanh.vn/ecommerce/{ten}/order?shopOrderId={ma}L&saleChannels={kenh}&businessId={NH.BIZ}"
+    the_ = None
+    for _ in range(4):   # Nhanh tạo đơn L có thể chậm vài giây
+        page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
+        page.get_by_role("button", name="Lọc").first.click(); _cho(page, 3500)
+        the_ = page.locator("div", has_text=f"ID đơn sàn: {ma}L").last
+        if the_.count():
+            break
+    if not the_ or not the_.count():
+        raise Dung(f"đã Xác nhận nhưng chưa thấy đơn mất {ma}L trên Nhanh")
+    txt = the_.inner_text() or ""
+    m = re.search(r"\b(\d{8,10})\b", txt)
+    id_l = m.group(1) if m else ""
+    if "Thành công" in txt:
+        log(f"✓ đơn {ma}L ({id_l}) đã Thành công"); return id_l
+    the_.locator("input[type=checkbox]").first.check(); _cho(page, 500)
+    page.get_by_text("Thao tác", exact=True).first.click(); _cho(page, 700)
+    page.get_by_text("Đổi trạng thái", exact=True).first.click(); _cho(page, 1500)
+    hop = page.locator(".modal:visible").last
+    hop.locator("input").first.click(); _cho(page, 600)
+    tim = hop.locator("input[type=search]:visible, input:visible").nth(1)
+    try:
+        tim.fill("Thành công"); _cho(page, 800)
+    except Exception:
+        pass
+    page.get_by_text("Thành công", exact=True).last.click(); _cho(page, 600)
+    hop.locator("button", has_text="Đổi trạng thái").first.click(); _cho(page, 3000)
+    page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
+    page.get_by_role("button", name="Lọc").first.click(); _cho(page, 3500)
+    if "Thành công" not in (page.locator("div", has_text=f"ID đơn sàn: {ma}L").last.inner_text() or ""):
+        raise Dung(f"đã đổi trạng thái nhưng đơn {ma}L chưa thấy Thành công")
+    log(f"✓ đơn {ma}L ({id_l}) → Thành công")
+    return id_l
 
 
 def lam(kq, log):
@@ -266,7 +330,10 @@ def lam(kq, log):
                         continue
                 dau = False
                 try:
-                    out[ma] = ("ok", nhap_1(page, ma, d, log), bb)
+                    mo_ta = nhap_1(page, ma, d, log)
+                    if d.get("trao"):
+                        mo_ta = f"TRÁO · SL mất {mo_ta} · Chưa khiếu nại · đơn {ma}L " + (don_l_thanh_cong(page, k, ma, log) or "") + " Thành công"
+                    out[ma] = ("ok", mo_ta, bb)
                 except Exception as e:
                     out[ma] = ("loi", str(e)[:200], bb)
                     try:
@@ -333,33 +400,42 @@ def chay(send=False, ngay=None):
                     for r in d["rows"]:
                         try:
                             TG.kho("update", table=TG.sname(TK.HOAN), id=r["_id"],
-                                   fields={COT: f"✅ {now():%d/%m %H:%M} · bot nhập hoàn kho 13h · {ket[ma][2]}"})
+                                   fields={COT: f"✅ {now():%d/%m %H:%M} · bot {'nhập TRÁO (SL mất)' if d.get('trao') else 'nhập hoàn kho'} 13h · {ket[ma][2]}",
+                                           COT_TT: "HOÀN THÀNH"})
                         except Exception as e:
                             print("hoan_tu_dong: ghi 09 lỗi", e)
         TG._CACHE.pop(TG.sname(TK.HOAN), None)
     # báo nhóm Kho
     import khung as KH
+    la_trao = {ma for k in kq["san"] for ma, d in kq["san"][k].items() if d.get("trao")}
+    for ma in la_trao:
+        if ket.get(ma, ("",))[0] == "se":
+            ket[ma] = ("se", "TRÁO · SL mất " + ket[ma][1] + " · Chưa khiếu nại · đơn …L → Thành công", "")
     ok = [(ma, v) for ma, v in ket.items() if v[0] in ("ok", "se")]
     loi = [(ma, v) for ma, v in ket.items() if v[0] == "loi"] + [(m, ("loi", l, "")) for m, l in kq["tay"]] + \
           [(m, ("loi", l, "")) for t, m, l in doi if t == "tay"]
     ngay_ = f"{kq['ngay'][8:10]}/{kq['ngay'][5:7]}"
     L = []
     if ok:
-        L += ["", f"<b>{'Đã nhập' if send else 'Sẽ nhập'} hoàn kho ({len(ok)} đơn):</b>"] + \
+        L += ["", f"<b>{'Đã làm' if send else 'Sẽ làm'} trên Nhanh ({len(ok)} đơn):</b>"] + \
              [f"• {esc(ma)} · {esc(v[1])}" for ma, v in ok[:30]]
     if [x for x in doi if x[0] == "doi"]:
         L += ["", "<b>Đơn đổi hàng:</b>"] + [f"• {esc(m)} · {esc(l)}" for t, m, l in doi if t == "doi"]
     if kq["xau"]:
-        L += ["", f"<b>Để nguyên, KHÔNG nhập ({len(kq['xau'])} kiện không nguyên vẹn):</b>"] + \
+        L += ["", f"<b>Để nguyên, KHÔNG nhập ({len(kq['xau'])} kiện lỗi/bẩn/thiếu):</b>"] + \
              [f"• {esc(m)} · {esc(l)}" for m, l in kq["xau"][:30]]
     if loi:
         L += ["", f"<b>⚠️ Kho làm tay ({len(loi)}):</b>"] + [f"• {esc(m)} · {esc(v[1])}" for m, v in loi[:30]]
     if not (ok or kq["xau"] or loi or doi):
         print(f"hoan_tu_dong: không có kiện nào ngày {ngay_} cần nhập"); return
     t = KH.the(f"Nhập hoàn kho tự động · kiện ngày {ngay_}", None,
-               f"{len(ok)} đơn nguyên vẹn {'đã' if send else 'sẽ'} nhập hoàn trên Nhanh"
+               f"{len([1 for m, _ in ok if m not in la_trao])} đơn nguyên vẹn {'đã' if send else 'sẽ'} nhập hoàn"
+               + (f", {len([1 for m, _ in ok if m in la_trao])} đơn tráo {'đã' if send else 'sẽ'} ghi SL mất" if la_trao else "")
+               + " trên Nhanh"
                + (f", {len(loi)} cần kho làm tay" if loi else ""),
-               (["Kiện không nguyên vẹn: giữ lại, khiếu nại theo ticket HHV"] + (["Mục ⚠️: nhập tay theo SOP mục A"] if loi else [])),
+               (["Kiện lỗi/bẩn/thiếu: để nguyên, khiếu nại theo ticket HHV"]
+                + (["Kiện TRÁO: bot đã ghi SL mất trên Nhanh — CSKH khiếu nại trên sàn"] if la_trao else [])
+                + (["Mục ⚠️: nhập tay theo SOP mục A"] if loi else [])),
                "Bot / Kho", icon="📥", them=L)
     print(re.sub(r"<[^>]+>", "", t))
     if send and TK.E.get("CHAT_ID"):

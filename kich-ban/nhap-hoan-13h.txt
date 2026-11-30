@@ -6,6 +6,7 @@ nhanh-hoan SPXVN2001 74
 nhanh-hoan SPXVN2002 74
 nhanh-hoan TT1002 74
 nhanh-hoan TT1004 74
+nhanh-hoan TT1003 74
 # kho quét 4 kiện: 2 nguyên vẹn (Shopee SPXVN2001, TikTok TT1002), 1 bẩn (SPXVN2002), 1 nguyên vẹn nhưng sẽ lỗi khi nhập (TT1004)
 kho: /hoan SPXVN2001
 bam 1
@@ -15,6 +16,9 @@ kho: /hoan TT1002
 bam 1
 kho: /hoan TT1004
 bam 1
+# kiện TRÁO (TT1003): 13h bot nhập SL mất + Chưa khiếu nại → đơn …L Thành công, ghi HOÀN THÀNH
+kho: /hoan TT1003
+bam 3
 # hôm nay: 13h chưa đụng (chỉ kiện HÔM QUA)
 hoan13h-xem
 # qua ngày hôm sau 13h

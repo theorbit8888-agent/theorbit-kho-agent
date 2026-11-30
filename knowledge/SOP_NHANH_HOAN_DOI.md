@@ -40,7 +40,9 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
 - Thử thật 30/11/2026 (làm tay đúng các bước bot): dòng 316 (tem 854173248303, TikTok 587321582214612385, SO-B1-RAW-XL×1)
   → biên bản **3884** "30/11 - KHO TỔNG - CN QUẬN 2 - JT Express" (Nhận HVC hoàn về, Biên bản Tiktok) → đơn hoàn **895201861**
   "Đơn hoàn một phần · Đã hoàn"; tồn SO-B1-RAW-XL **56 → 57**. Xác nhận xong khung quét vẫn giữ dòng cũ → bot tải lại trang mỗi đơn.
-- Kiện **không nguyên vẹn** (lỗi/bẩn/tráo/thiếu): **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
+- Kiện **lỗi/bẩn/thiếu**: **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
+- Kiện **BỊ TRÁO** (chủ shop chốt 30/11 sau video): bot nhập **SL mất** (không cộng tồn) + đền bù **"Chưa khiếu nại"** → đơn **…L** → **Thành công**; CSKH khiếu nại sàn.
+- Làm xong (nguyên vẹn hay tráo) bot ghi cột **TRẠNG THÁI = HOÀN THÀNH**.
 - Kiện đổi hàng (tem "-001"): tạo đơn về (mục B) nếu đơn gốc chỉ 1 món; nhiều món → kho chọn bằng `/dondoi_ve`.
 - Không chắc (kho ghi "THỰC NHẬN"/sửa món, món không có trong đơn, tên trên Nhanh không khớp, SL hoàn lệch) → **không Xác nhận**,
   báo "⚠️ Kho làm tay". Tắt: `knowledge/canh_bao.json` → `"nhap_hoan_tu_dong": false`.
@@ -58,8 +60,8 @@ Bảng 09: lọc **Tình trạng = 🔀 Bị tráo hàng**, cột **TRẠNG THÁ
 5. Kênh bán › TikTok › Đơn hàng → tìm đơn …L → tick → Thao tác › **Đổi trạng thái** → **Thành công** = xong phần kho của 1 đơn tráo
    (lời chủ shop: "thao tác trạng thái thành công là hoàn thành 1 đơn tráo hàng").
 6. **Khiếu nại trên sàn: CSKH làm** (ticket HHV), không phải kho/bot.
-❓ Chờ chủ shop chốt: bot có tự làm các bước 1–5 không; xong thì ghi TRẠNG THÁI = HOÀN THÀNH?; video dừng trước khi chọn trạng
-thái ở bước 5 (đơn …L đã sẵn Thành công từ 20/11).
+Chủ shop chốt 30/11: **bot tự làm bước 1–5 lúc 13h** cho kiện tráo nhận hôm qua; bước 5 chọn **Thành công**; xong ghi
+**TRẠNG THÁI = HOÀN THÀNH**. 6 dòng tráo cũ (17–21/11, CHỜ XỬ LÝ) kho đã làm → bot không đụng.
 
 **Tra thêm khi không chắc đơn** (video): Shopee Seller Center › *Đơn Trả hàng/Hoàn tiền hoặc Đơn hủy* › tìm theo tên người mua
 (VD đơn GYECHMT4 đã huỷ tự động, khiếu nại bị từ chối → ghi chú ở cột O bảng 09); TikTok Seller Center › *Quản lý đơn hàng*.

@@ -325,6 +325,12 @@ def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng 
         for ma, d in ds.items():
             if ma in HTD_LOI:
                 out[ma] = ("loi", HTD_LOI.pop(ma), bb)
+            elif d.get("trao"):   # tráo: Nhanh tạo đơn mất "<mã>L" Thành công, KHÔNG phiếu nhập trả (không cộng tồn)
+                p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_))
+                od["L" + ma] = {**d["o"], "id": str(980000 + len(od)), "ma_san": ma + "L", "mvd": "", "st": 60, "st_ten": "Thành công"}
+                json.dump(od, open(p_, "w"))
+                out[ma] = ("ok", f"TRÁO · SL mất " + ", ".join(f"{s}×{n}" for s, n in d["mon"].items())
+                           + f" · Chưa khiếu nại · đơn {ma}L Thành công", bb)
             else:
                 out[ma] = ("ok", ", ".join(f"{s}×{n}" for s, n in d["mon"].items()), bb)
                 nhanh_phieutra(ma)   # Nhanh có phiếu nhập trả sau khi nhập hoàn
