@@ -11,8 +11,9 @@ Bot kiểm trước (chỉ đọc Nhanh) → thẻ xác nhận → người bấ
      → trang đã điền sẵn "Khách trả lại hàng" + ID gốc + món của đơn gốc
   2. kiểm kho KHO TỔNG - CN QUẬN 2, kiểm món = món khách trả (sửa SL nếu trả ít hơn)
   3. nhãn "Đơn về_Đổi", ghi chú = mã đơn sàn, tick "Tự vận chuyển", chiết khấu 100% (đơn đổi không trả tiền khách)
-  4. chọn "Xem chi tiết" → (F9) Lưu  → lấy ID đơn về
-  5. Danh sách đơn hàng › lọc ID › tick › Thao tác › Đổi trạng thái › Thành công → Nhanh cộng tồn + tạo phiếu nhập trả
+  4. chọn "Xem chi tiết" → (F9) Lưu  → lấy ID đơn về   (ô/nút dò trên trang thật 30/11/2026)
+  5. trạng thái Thành công ngay trên form (ô cuối trang; Nhanh ghi hướng dẫn "đã nhận hàng → Thành công") → Nhanh cộng tồn.
+     Lưu xong trang chi tiết chưa thấy Thành công → dự phòng như video: Danh sách › Thao tác › Đổi trạng thái
   6. lần đồng bộ sau: Nhanh có phiếu nhập trả "Trả từ đơn: <ID gốc>" → nhap_hoan.py tự đóng ticket
 CÔNG TẮC (chủ shop chốt): chưa bật → bot chỉ ĐIỀN FORM + CHỤP MÀN HÌNH gửi nhóm, KHÔNG bấm Lưu (kho tự bấm Lưu + đổi
 trạng thái). Chủ shop gõ "/dondoi_ve bat" khi đã xem vài lần đúng; "/dondoi_ve tat" để tắt. File logs/don_ve_bat.
@@ -246,118 +247,130 @@ def _cho(page, ms=1500):
 
 
 def _chon_trong_list(page, o_mo, chu):
-    """Mở 1 ô chọn (o_mo = locator) → gõ tìm (nếu có ô tìm) → bấm đúng mục `chu`."""
+    """Ô chọn kiểu Nhanh (fakeDSelect): bấm mở → ô tìm trong .dropOptions (nếu có) → bấm mục đúng chữ."""
     o_mo.click(); _cho(page, 800)
-    tim = page.locator("input[type=search]:visible, input[placeholder*='Tìm']:visible").last
+    hop = page.locator(".dropOptions:visible").last
     try:
+        tim = hop.locator("xpath=..").locator("input:visible").first
         if tim.count():
             tim.fill(chu); _cho(page, 1000)
     except Exception:
         pass
-    page.get_by_text(chu, exact=True).last.click(); _cho(page, 800)
+    page.locator(".dropOptions:visible .item", has=page.get_by_text(chu, exact=True)).first.click(); _cho(page, 800)
+
+
+def _gia_tri(page, ph):
+    """Giá trị ô input theo placeholder (dò trên trang thật 30/11/2026)."""
+    o = page.locator(f"input[placeholder='{ph}']:visible, textarea[placeholder='{ph}']:visible")
+    return (o.first.input_value() or "").strip() if o.count() else None
 
 
 def dien_don(page, v, luu, log):
-    """Làm y video. log(bước) ghi lại từng bước. Trả ID đơn về (khi luu) hoặc ''."""
+    """Làm y video. Ô/nút lấy từ trang thật nhanh.vn/order/manage/add2 (dò 30/11/2026). → ID đơn về (khi luu) hoặc ''."""
     url = f"https://nhanh.vn/order/manage/add2?businessId={NH.BIZ}&idReturn={v['id_goc']}"
     log(f"mở {url}")
-    page.goto(url, wait_until="domcontentloaded"); _cho(page, 5000)
+    page.goto(url, wait_until="domcontentloaded")
+    try:
+        page.wait_for_selector("tr.productItem", timeout=20000)
+    except Exception:
+        pass
+    _cho(page, 2000)
     if "/login" in page.url:
         raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn — chủ shop gõ /dangnhapnhanh")
-    t = _txt(page)
-    if "Khách trả lại hàng" not in t:
-        raise Dung("Nhanh không mở trang tạo đơn trả (không thấy \"Khách trả lại hàng\")")
-    if not page.evaluate("id => [...document.querySelectorAll('input')].some(i => i.value.trim() === id)", str(v["id_goc"])):
-        raise Dung(f"ô ID đơn gốc không phải {v['id_goc']}")
+    gia_tri = page.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value.trim())")
+    if "Khách trả lại hàng" not in gia_tri:
+        raise Dung("Nhanh không mở trang tạo đơn trả (ô loại đơn không phải \"Khách trả lại hàng\")")
+    if _gia_tri(page, "ID Đơn / Mã vận đơn gốc") != str(v["id_goc"]):
+        raise Dung(f"ô \"ID Đơn / Mã vận đơn gốc\" không phải {v['id_goc']}")
     log("✓ Khách trả lại hàng + ID đơn gốc")
-    # kho
-    if KHO_TEN not in t:
-        try:
-            _chon_trong_list(page, page.get_by_text("Chọn kho hàng", exact=True).locator("xpath=.."), KHO_TEN)
-        except Exception:
-            pass
-        if KHO_TEN not in _txt(page):
-            raise Dung(f"chưa chọn được kho {KHO_TEN}")
+    # kho (ô "Chọn kho hàng" — Nhanh điền sẵn theo đơn gốc)
+    if KHO_TEN not in gia_tri:   # Nhanh điền sẵn kho theo đơn gốc; khác Q2 thì dừng (không tự đổi kho)
+        raise Dung(f"kho trên form không phải {KHO_TEN}")
     log(f"✓ kho {KHO_TEN}")
-    # món: bỏ món khách không trả, sửa SL
+    # món: tr.productItem — bỏ món khách không trả (≡ › Xóa), sửa SL
+    def dong(s):
+        return page.locator("tr.productItem", has_text=re.compile(re.escape(s), re.I))
     for p in v.get("sp_goc") or []:
         s = _sku(p.get("ma"))
-        hang = page.locator("tr", has_text=re.compile(re.escape(s), re.I)).first
-        if not hang.count():
+        if not dong(s).count():
             if s == v["sku"]:
                 raise Dung(f"form không có dòng {s}")
             continue
         if s != v["sku"]:
-            try:   # menu ≡ cuối dòng → Xoá
-                hang.locator("button, [class*=menu], [class*=dropdown]").last.click(); _cho(page, 600)
-                page.get_by_text(re.compile(r"^(Xóa|Xoá)")).last.click(); _cho(page, 800)
-            except Exception:
-                pass
-            if page.locator("tr", has_text=re.compile(re.escape(s), re.I)).count():
+            dong(s).first.locator(".dropdown-toggle").last.click(); _cho(page, 600)
+            dong(s).first.locator("li", has_text=re.compile(r"^\s*X[oó]a\s*$")).first.click(); _cho(page, 1000)
+            if dong(s).count():
                 raise Dung(f"đơn gốc có thêm {s}, bot chưa bỏ được khỏi đơn về → kho làm tay")
             log(f"✓ bỏ {s} (khách không trả)")
             continue
         q = int(p.get("sl") or 1)
         if q != v["sl"]:
-            o_sl = [i for i in hang.locator("input").all() if (i.input_value() or "").strip() == str(q)]
-            if len(o_sl) != 1:
-                raise Dung(f"không tìm được ô SL của {s} để sửa {q} → {v['sl']}")
-            o_sl[0].fill(str(v["sl"])); o_sl[0].press("Tab"); _cho(page, 800)
+            # ô trong dòng: [chọn] [Ghi chú] [cân nặng] [giá] [SL] [%/$] [CK] → SL là ô text thứ 4 (sau Ghi chú, cân nặng, giá)
+            o_text = [i for i in dong(s).first.locator("input[type=text]").all() if not i.get_attribute("placeholder")]
+            if len(o_text) < 3 or (o_text[2].input_value() or "").strip() != str(q):
+                raise Dung(f"không tìm đúng ô SL của {s} để sửa {q} → {v['sl']}")
+            o_text[2].fill(str(v["sl"])); o_text[2].press("Tab"); _cho(page, 800)
         log(f"✓ món {s} × {v['sl']}")
     # nhãn
-    _chon_trong_list(page, page.get_by_text("Nhãn", exact=True).last, NHAN)
-    page.keyboard.press("Escape"); _cho(page, 500)
-    if NHAN not in _txt(page):
+    _chon_trong_list(page, page.locator("input[placeholder='Nhãn']:visible").first, NHAN)
+    page.locator("textarea[placeholder='Ghi chú CSKH (Nội bộ)']").first.click(); _cho(page, 500)   # bấm ra ngoài → đóng danh sách (Escape không đóng)
+    if _gia_tri(page, "Nhãn") is not None and NHAN not in (_gia_tri(page, "Nhãn") or ""):
         raise Dung(f"chưa gắn được nhãn {NHAN}")
     log(f"✓ nhãn {NHAN}")
-    # ghi chú = mã đơn sàn (ô ghi chú nội bộ, không phải "Ghi chú khách hàng (Để in)")
-    try:
-        gc = [x for x in page.locator("textarea:visible").all() if "Để in" not in (x.get_attribute("placeholder") or "")]
-        if gc and not (gc[0].input_value() or "").strip():
-            gc[0].fill(f"{v['ma_san'] or v['ma']} - đổi hàng (bot {v['id']})"); log("✓ ghi chú mã đơn sàn")
-    except Exception:
-        log("· bỏ qua ghi chú")
-    # tự vận chuyển
-    ck = page.get_by_label("Tự vận chuyển")
-    try:
-        if ck.count():
-            ck.first.check()
-        else:
-            page.get_by_text("Tự vận chuyển", exact=True).first.click()
-    except Exception:
-        page.get_by_text("Tự vận chuyển", exact=True).first.click()
-    _cho(page, 800)
-    if not page.evaluate("""() => { const l = [...document.querySelectorAll('label, span, div')].find(e =>
-          e.childElementCount < 3 && e.textContent.trim() === 'Tự vận chuyển');
-        if (!l) return false; let b = l; for (let i = 0; i < 4 && b; i++, b = b.parentElement) {
-          const c = b.querySelector('input[type=checkbox]'); if (c) return c.checked; } return false; }"""):
+    # ghi chú CSKH (nội bộ) = mã đơn sàn (video: kho gõ mã đơn sàn vào đây)
+    gc = page.locator("textarea[placeholder='Ghi chú CSKH (Nội bộ)']").first
+    if gc.count() and not (gc.input_value() or "").strip():
+        gc.fill(f"{v['ma_san'] or v['ma']} - đổi hàng (bot {v['id']})")
+        log("✓ ghi chú CSKH: mã đơn sàn")
+    # tự vận chuyển (trang thật tick sẵn; chưa tick thì tick)
+    ck = page.evaluate("""() => { for (const c of document.querySelectorAll('input[type=checkbox]')) {
+          let b = c; for (let i = 0; i < 4 && b; i++, b = b.parentElement)
+            if ((b.innerText || '').trim().startsWith('Tự vận chuyển')) return c.checked ? 'co' : 'chua'; } return 'khong_thay'; }""")
+    if ck == "chua":
+        page.get_by_text("Tự vận chuyển", exact=True).first.click(); _cho(page, 800)
+        ck = "co" if "co" == page.evaluate("""() => { for (const c of document.querySelectorAll('input[type=checkbox]')) {
+          let b = c; for (let i = 0; i < 4 && b; i++, b = b.parentElement)
+            if ((b.innerText || '').trim().startsWith('Tự vận chuyển')) return c.checked ? 'co' : 'chua'; } return ''; }""") else ck
+    if ck != "co":
         raise Dung("chưa tick được \"Tự vận chuyển\"")
-    log("✓ tick Tự vận chuyển")
-    # chiết khấu 100% (ô đầu khung Thanh toán, đơn vị %)
-    the_tt = page.locator("div", has=page.get_by_text("Thanh toán", exact=True)).filter(
-        has=page.get_by_placeholder("Tiền đặt cọc")).last
-    if not the_tt.count():
-        raise Dung("không thấy khung Thanh toán")
-    if "%" not in the_tt.inner_text():
-        raise Dung("ô chiết khấu không ở đơn vị %")
-    o_ck = the_tt.locator("input:visible").first
-    o_ck.fill("100"); o_ck.press("Tab"); _cho(page, 1000)
+    log("✓ Tự vận chuyển")
+    # chiết khấu 100% — ô "Chiết khấu" CUỐI trang (khung Thanh toán; ô đầu là cột chiết khấu của bảng sản phẩm)
+    o_ck = page.locator("input[placeholder='Chiết khấu']:visible").last
+    don_vi = o_ck.locator("xpath=following::select[1]")
+    if don_vi.count() and don_vi.input_value() != "percent":
+        don_vi.select_option("percent"); _cho(page, 500)
+    o_ck.click(click_count=3); _cho(page, 300)   # ô này chỉ nhận phím gõ thật (fill/JS không ăn — thử trên trang thật 30/11)
+    page.keyboard.press("Meta+A" if sys.platform == "darwin" else "Control+A")
+    page.keyboard.type("100", delay=80); page.keyboard.press("Tab"); _cho(page, 1200)
+    if (o_ck.input_value() or "").strip() != "100":
+        raise Dung("chưa điền được chiết khấu 100%")
+    tra = re.search(r"Trả khách:\s*([\d.]*)", _txt(page))
+    if tra and tra.group(1).replace(".", "") not in ("", "0"):
+        raise Dung(f"chiết khấu 100% mà Trả khách vẫn {tra.group(1)}")
     log("✓ chiết khấu 100%")
+    # trạng thái Thành công (ô cuối trang, hướng dẫn của Nhanh: "đã nhận hàng → Thành công") → Nhanh cộng tồn
+    o_tt = page.locator("select:has(option[value='60'])").last
+    o_tt.select_option("60"); _cho(page, 800)
+    if o_tt.input_value() != "60":
+        raise Dung("chưa chọn được trạng thái Thành công")
+    log("✓ trạng thái Thành công")
     try:
-        page.get_by_text("Xem chi tiết", exact=True).last.click()
+        page.locator("input[type=radio][value=aboutDetail]").check()
     except Exception:
         pass
+    page.mouse.wheel(0, -5000); _cho(page, 500)
     if not luu:
         return ""
     # ---- LƯU (chỉ khi chủ shop đã bật) ----
-    page.get_by_role("button", name=re.compile(r"\(F9\)\s*Lưu")).first.click()
-    for _ in range(20):
+    page.locator("button.btn-success", has_text="(F9) Lưu").first.click()
+    for _ in range(25):
         _cho(page, 1000)
         if "/add2" not in page.url:
             break
     if "/add2" in page.url:
         raise Dung("bấm Lưu nhưng Nhanh chưa chuyển trang — xem ảnh, có thể báo thiếu ô nào đó (đơn CHƯA lưu)")
-    m = re.search(r"[?&/](?:id=)?(\d{9,10})(?:\D|$)", page.url) or re.search(r"\b(\d{9,10})\b", _txt(page)[:3000])
+    _cho(page, 2000)
+    m = re.search(r"[?&]id=(\d+)", page.url) or re.search(r"/(\d{8,11})(?:\D|$)", page.url)
     id_ve = m.group(1) if m and m.group(1) != str(v["id_goc"]) else ""
     log(f"✓ đã Lưu, đơn về {id_ve or '(chưa đọc được ID)'}")
     return id_ve
@@ -408,8 +421,8 @@ def lam(v, luu):
         try:
             kq["id_ve"] = dien_don(page, v, luu, log)
             chup("form" if not luu else "da-luu")
-            if luu and kq["id_ve"]:
-                doi_thanh_cong(page, kq["id_ve"], log)
+            if luu and kq["id_ve"] and "Thành công" not in _txt(page)[:6000]:
+                doi_thanh_cong(page, kq["id_ve"], log)   # dự phòng: như video (Danh sách › Thao tác › Đổi trạng thái)
                 chup("thanh-cong")
         except Exception as e:
             kq["loi"] = f"{type(e).__name__ if not isinstance(e, Dung) else 'Dừng'}: {e}"

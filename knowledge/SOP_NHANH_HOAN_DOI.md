@@ -65,8 +65,10 @@ Shopee, đổi size XL→L, phí 25k"*). Khi áo **XL** khách gửi về tới 
   `/dondoi_ve <mã đơn gốc> <SKU khách trả> [SL]` (nhóm Kho / Đổi trả). Bot kiểm trước rồi gửi thẻ → bấm **✅ Làm**.
 - Bot mở Chrome riêng (hồ sơ đăng nhập của `nhanh.py`) làm y video: `order/manage/add2?idReturn=<ID gốc>` (= ≡ › *Tạo phiếu
   trả hàng*) → kiểm Khách trả lại hàng + ID gốc + KHO TỔNG Q2 → bỏ món khách không trả / sửa SL → nhãn **Đơn về_Đổi** →
-  ghi chú mã đơn sàn → tick **Tự vận chuyển** → chiết khấu **100%** → (F9) Lưu → Danh sách đơn › Thao tác › Đổi trạng thái ›
-  **Thành công**. Bước nào không chắc → dừng, chụp màn hình, **không Lưu**.
+  ghi chú CSKH (nội bộ) = mã đơn sàn → **Tự vận chuyển** (Nhanh tick sẵn) → chiết khấu **100%** (Trả khách = 0) → ô trạng thái
+  cuối trang = **Thành công** (Nhanh ghi trên đầu trang: "đã nhận hàng → Thành công") → "Xem chi tiết" → (F9) Lưu.
+  Lưu xong chưa thấy Thành công → dự phòng như video: Danh sách đơn › Thao tác › Đổi trạng thái.
+  Bước nào không chắc → dừng, chụp màn hình, **không Lưu**. Ô/nút đã dò + điền thử (không Lưu) trên trang thật 30/11/2026.
 - **Công tắc**: mặc định **xem trước** (điền form + chụp ảnh, KHÔNG Lưu — kho tự Lưu). Chủ shop xem ảnh đúng vài lần thì
   gõ `/dondoi_ve bat` (tắt: `/dondoi_ve tat`).
 - Bot **không làm**: kiện tráo/lỗi/thiếu · Nhanh chưa thấy đơn gốc · Nhanh đã có phiếu nhập trả / đơn trả · hàng sàn hoàn
