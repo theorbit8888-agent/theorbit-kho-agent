@@ -148,7 +148,7 @@ def kiem(ma, sku, sl=1, r=None):
     for v in st_doc().values():
         if v.get("id_goc") == o["id"] and v.get("tt") not in ("huy", "loi"):
             return None, f"đơn này đã có việc {esc(v['id'])} ({esc(TT_TEN.get(v.get('tt'), v.get('tt')))}) — không tạo 2 lần"
-    return {**o, "_sku": du, "_ghi": ghi}, None
+    return {**o, "_sku": du, "_ghi": ghi, "_di": (di or {}).get("id", "")}, None
 
 
 TT_TEN = {"cho": "chờ bấm ✅", "chay": "bot đang làm trên Nhanh", "xem": "đã điền form xem trước", "luu": "đã Lưu, chờ Nhanh cộng tồn",
@@ -191,7 +191,7 @@ def tao_viec(chat, reply_to, ma, sku, sl, nguoi, r=None):
         return tsend(chat, KH.the("Chưa tạo đơn về được", ma, re.sub(r"<[^>]+>", "", ly), None, None, icon="⛔"), reply_to=reply_to)
     st = st_doc()
     vid = "DV-" + now().strftime("%d%m%H%M") + f"-{len(st) + 1}"
-    v = {"id": vid, "ma": ma, "ma_san": o["ma_san"], "id_goc": o["id"], "sku": o["_sku"], "sl": int(sl), "ghi": o["_ghi"],
+    v = {"id": vid, "ma": ma, "ma_san": o["ma_san"], "id_goc": o["id"], "sku": o["_sku"], "sl": int(sl), "ghi": o["_ghi"], "id_di": o["_di"],
          "sp_goc": o.get("sp") or [], "tid": (r or {}).get("ID", ""), "chat": chat, "nguoi": nguoi,
          "luc": now().strftime("%Y-%m-%d %H:%M"), "tt": "cho"}
     st[vid] = v
@@ -504,6 +504,7 @@ def chay(vid):
     else:
         v["tt"] = "luu"
         v["id_ve"] = kq["id_ve"]
+        v["dong_09"] = ghi_09(v)
         t = KH.the("Bot đã tạo đơn về đổi trên Nhanh", f"{v['ma_san'] or v['ma']} → đơn về {kq['id_ve']} (việc {vid})",
                    "Đã Lưu + đổi Thành công — Nhanh cộng tồn món khách trả",
                    ["Bot tự đóng ticket khi Nhanh có phiếu nhập trả (lần đồng bộ kế tiếp)"], "Bot", icon="✅")
@@ -523,6 +524,40 @@ def chay(vid):
                        "bot")
         except Exception:
             pass
+
+
+# ======================= ghi bảng 09 =======================
+COT_09 = "Đơn về Nhanh"
+
+
+def ghi_09(v, send=True):
+    """Bot tạo xong đơn về → ghi cột "Đơn về Nhanh" ở (các) dòng bảng 09 của kiện đó, để ai mở sheet cũng thấy đơn nào
+    đã có đơn về, ai tạo. Dòng khớp: MVĐ / Đơn Nhanh trùng đơn gốc, đơn đi đổi (kho hay ghi đơn đi) hoặc MVĐ hoàn của ticket."""
+    keys = {str(v.get(k) or "").lower() for k in ("id_goc", "ma_san", "id_di", "ma")} - {""}
+    o = NH.don_theo_ma(v["id_goc"]) or {}
+    di = NH.don_theo_ma(v["id_di"]) if v.get("id_di") else {}
+    keys |= {str(x.get("mvd") or "").lower() for x in (o, di or {})} - {""}
+    if v.get("tid"):
+        try:
+            r = TK.get(v["tid"]) or {}
+            keys |= {NH.chuan_ma(r.get("MVĐ hoàn về")), str(r.get("Mã đơn") or "").lower()} - {""}
+        except Exception:
+            pass
+    gia_tri = f"{v.get('id_ve') or '?'} · bot {v['id']} · {now():%d/%m %H:%M} · từ đơn {v['id_goc']} · {v['sku']}×{v['sl']}"
+    out = []
+    try:
+        for r in TG.rows(TK.HOAN, fresh=True):
+            if r.get(COT_09):
+                continue
+            ma = {NH.chuan_ma(r.get("MVĐ")), str(r.get("MVĐ") or "").lower(), str(r.get("Đơn Nhanh") or "").lower()} - {""}
+            if ma & keys:
+                if send:
+                    TG.kho("update", table=TG.sname(TK.HOAN), id=r["_id"], fields={COT_09: gia_tri})
+                out.append(r.get("MVĐ"))
+        TG._CACHE.pop(TG.sname(TK.HOAN), None)
+    except Exception as e:
+        print("don_ve: ghi bảng 09 lỗi", e, flush=True)
+    return out
 
 
 # ======================= theo dõi sau khi Lưu (gọi từ nhap_hoan.dong_bo) =======================

@@ -77,6 +77,8 @@ Shopee, đổi size XL→L, phí 25k"*). Khi áo **XL** khách gửi về tới 
 - Kho ghi mã **đơn đi đổi** (VD bảng 09 dòng 320: kiện tem `802872208941-001`, "Đơn Nhanh" 892257973 = đơn đi Đen XL) → bot tự lần
   ra **đơn gốc** từ ghi chú nội bộ của đơn đi ("261120RW0M03FC-Doi hang…") = 889151283; SKU ghi thiếu tiền tố ("DENIM-XANH-M")
   → bot tự ra mã đủ (SO-B1-DENIM-XANH-M). Đơn gốc đã có đơn về (Nhanh `idReturn`) → chặn, kể cả khi chưa có phiếu.
+- **Xem trên sheet**: bảng 09 cột **"Đơn về Nhanh"** = bot đã tạo đơn về (`<ID đơn về> · bot DV-… · giờ · từ đơn <ID gốc> · SKU×SL`);
+  cột **"Nhập hoàn Nhanh" ✅** = Nhanh đã cộng tồn (bot tự ghi sau đồng bộ; dòng ghi đơn đi đổi thì bot kiểm theo đơn gốc).
 - Lần Lưu thật đầu tiên (30/11/2026, làm tay theo đúng các bước bot): dòng 320 → đơn về **895172531** Thành công,
   phiếu nhập **184573** "Trả từ đơn: 889151283".
 

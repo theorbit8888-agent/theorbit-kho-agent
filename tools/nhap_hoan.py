@@ -81,6 +81,13 @@ class Nhanh:
             return True, f"Nhanh có đơn trả {goc}R"
         if not o:
             return None, "Nhanh chưa thấy đơn"
+        if o.get("goc_doi"):   # kho ghi ĐƠN ĐI ĐỔI (kiện về bằng tem hoàn của đơn đi) → phiếu nhập trả nằm ở ĐƠN GỐC
+            g = NH.don_theo_ma(o["goc_doi"])
+            if not g:
+                return None, f"đơn đi đổi {o['id']}, Nhanh chưa thấy đơn gốc {o['goc_doi']}"
+            ok, ly = self.da_nhap(None, g["id"])
+            return ok, (f"đơn gốc {o['goc_doi']}: " + ly) if ly else ly
+        ve = [x for x in NH.orders().values() if x.get("tra_tu") == o["id"] and x.get("st") == 60]
         if o["id"] in self.nt:
             b = self.nt[o["id"]]
             return True, f"phiếu nhập trả {b.get('bill')} ({str(b.get('luc') or '')[:16]})"
@@ -88,6 +95,8 @@ class Nhanh:
             return True, f"Nhanh có đơn trả {o['ma_san']}R"
         if o.get("st") == 72:
             return True, "Nhanh ghi Đã chuyển hoàn"
+        if ve:   # đơn về (Khách trả lại hàng) đã Thành công → Nhanh đã cộng tồn, phiếu sẽ có ở lần đồng bộ phiếu kế tiếp
+            return True, f"đơn về {ve[0]['id']} Thành công"
         return False, f"đơn {o['ma_san'] or o['id']} trên Nhanh: {o.get('st_ten') or o.get('st')}"
 
 

@@ -75,3 +75,15 @@ kho: /dondoi_ve TT1001 SO-A4-RIVET-L
 # 14) gõ nhầm chính đơn về (ID 990009) → chặn
 kho: /dondoi_ve 990009 SO-A4-RIVET-L
 dv
+#
+# 15) GIỐNG DÒNG 320 (30/11): kiện đổi về bằng tem hoàn của ĐƠN ĐI ("GHN3001-001"), bảng 09 "Đơn Nhanh" = đơn đi.
+#     Bot tạo đơn về → ghi cột "Đơn về Nhanh" ở dòng 09 đó; Nhanh có phiếu của ĐƠN GỐC → cột "Nhập hoàn Nhanh" tự ✅
+nhanh-doidi GHN3001 SPXVN2002 SO-A4-RIVET-M
+kho: /hoan GHN3001-001
+bam 1
+kho: /dondoi_ve GHN3001-001 RIVET-L
+bam 1
+xem SP 09 · HÀNG HOÀN NHẬN
+nhanh-phieutra SPXVN2002
+nhaphoan
+xem SP 09 · HÀNG HOÀN NHẬN

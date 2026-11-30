@@ -117,7 +117,7 @@ def nhom_ok(lenh, chat):
     return f"Lệnh {lenh} dùng trong nhóm " + " / ".join(f"<b>{TEN_NHOM.get(k, k)}</b>" for k in keys) + "."
 HOAN = "09 · HÀNG HOÀN NHẬN"
 HOAN_COLS = ["Ngày", "MVĐ", "Ticket", "Tình trạng", "Người nhận", "Ảnh", "Ảnh (xem)", "Sàn báo hoàn", "Ghi chú",
-             "Sản phẩm", "Đơn Nhanh", "Nhập hoàn Nhanh"]   # cột cuối: bot tự ghi khi Nhanh đã nhập hoàn (nhap_hoan.py)
+             "Sản phẩm", "Đơn Nhanh", "Nhập hoàn Nhanh", "Đơn về Nhanh"]   # Nhập hoàn Nhanh: nhap_hoan.py tự ghi khi Nhanh đã nhập hoàn; Đơn về Nhanh: don_ve.py ghi khi bot tạo đơn về đổi
 WIZ = {}    # uid -> phiếu đang hỏi
 PEND = {}   # "chat:mid" của tin bot hỏi -> {id, f, u}
 STATE_KF = {}  # kho_flow: đợt hàng về -> id các dòng 03
