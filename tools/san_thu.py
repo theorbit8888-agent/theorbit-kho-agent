@@ -43,6 +43,8 @@ HƯỚNG DẪN (mỗi dòng):
   dubao                   chạy nhắc đặt hàng buổi sáng (bot nhắn riêng chủ shop, có nút)
   nhanh-sp MVĐ SKU        giả kho sửa sản phẩm trong đơn trên Nhanh (đổi size trước khi giao)
   nhanh-phieutra MÃ       giả kho nhập hoàn kho / nhập trả trên Nhanh (phiếu nhập trả của đơn gốc)
+  nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU]   giả Nhanh: đơn MVĐ_ĐI là đơn đi đổi (nhãn Đơn đi_Đổi, ghi chú "<mã gốc>-Đổi hàng")
+  nhanh-donve MÃ_GỐC      giả Nhanh đã có đơn về (Khách trả lại hàng) của đơn gốc
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
   dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
   dv                      in sổ việc tạo đơn về đổi
@@ -459,6 +461,26 @@ def dong(line):
                        "kho": "", "sp": [[x["ma"], x["sl"], ""] for x in o.get("sp") or []]}
         json.dump(nt, open(p, "w"))
         return print(f"   (Nhanh: phiếu nhập trả đơn {o['ma_san'] or o['id']})")
+    if cmd in ("nhanh-doidi", "nhanh-donve"):   # nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU] · nhanh-donve MÃ_GỐC → giả đơn đi đổi / đơn về trên Nhanh
+        p = os.path.join(NH.CACHE, "orders.json")
+        od = json.load(open(p))
+        a_ = rest.split()
+        goc = NH.don_theo_ma(a_[1] if cmd == "nhanh-doidi" else a_[0])
+        if not goc:
+            return print("   (Nhanh chưa có đơn gốc)")
+        if cmd == "nhanh-doidi":
+            for o in od.values():
+                if o["mvd"] == a_[0]:
+                    o.update(nhan=["Đơn đi_Đổi"], goc_doi=goc["ma_san"].upper(), ma_san="")
+                    if len(a_) > 2:
+                        o["sp"] = [{"ma": a_[2], "sl": 1}]
+            json.dump(od, open(p, "w"))
+            return print(f"   (Nhanh: {a_[0]} là đơn đi đổi của {goc['ma_san']})")
+        nid = str(990000 + len(od))
+        od[nid] = {**goc, "id": nid, "ma_san": "", "mvd": "", "st": 60, "st_ten": "Thành công", "nhan": ["Đơn về_Đổi"],
+                   "goc_doi": "", "tra_tu": goc["id"]}
+        json.dump(od, open(p, "w"))
+        return print(f"   (Nhanh: đơn về {nid} trả từ đơn {goc['id']})")
     if cmd == "dv-bat":   # dv-bat 1|0 → giả chủ shop bật / tắt chế độ Lưu thật của /dondoi_ve
         if rest.strip() == "0":
             os.path.exists(don_ve.BAT_F) and os.remove(don_ve.BAT_F)

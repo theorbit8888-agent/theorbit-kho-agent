@@ -167,7 +167,12 @@ def orders(ngay=14):
 
 def _don(o):
     i, c, ch = o.get("info") or {}, o.get("carrier") or {}, o.get("channel") or {}
-    return {
+    try:
+        import nhanh as _NH
+        dh = _NH.doi_hang(o)
+    except Exception:
+        dh = {}
+    return {**dh,
             "id": str(i.get("id")), "kenh": KENH_ID.get(_so(ch.get("saleChannel")), "ngoai"),
             "ma_san": str(ch.get("appOrderId") or ""), "mvd": str(c.get("carrierCode") or ""), "dvvc": c.get("name") or "",
             "st": _so(i.get("status")), "st_ten": i.get("statusName") or TEN_ST.get(_so(i.get("status")), ""), "tao": _gio(i.get("createdAt")),

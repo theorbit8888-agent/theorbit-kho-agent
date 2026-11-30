@@ -74,6 +74,11 @@ Shopee, đổi size XL→L, phí 25k"*). Khi áo **XL** khách gửi về tới 
 - Bot **không làm**: kiện tráo/lỗi/thiếu · Nhanh chưa thấy đơn gốc · Nhanh đã có phiếu nhập trả / đơn trả · hàng sàn hoàn
   (dùng mục A) · SKU không có trong đơn gốc (ghi món TRẢ VỀ, không phải món đổi sang).
 - Đã Lưu mà 15 phút sau Nhanh chưa có phiếu nhập trả → bot báo kho kiểm trạng thái.
+- Kho ghi mã **đơn đi đổi** (VD bảng 09 dòng 320: kiện tem `802872208941-001`, "Đơn Nhanh" 892257973 = đơn đi Đen XL) → bot tự lần
+  ra **đơn gốc** từ ghi chú nội bộ của đơn đi ("261120RW0M03FC-Doi hang…") = 889151283; SKU ghi thiếu tiền tố ("DENIM-XANH-M")
+  → bot tự ra mã đủ (SO-B1-DENIM-XANH-M). Đơn gốc đã có đơn về (Nhanh `idReturn`) → chặn, kể cả khi chưa có phiếu.
+- Lần Lưu thật đầu tiên (30/11/2026, làm tay theo đúng các bước bot): dòng 320 → đơn về **895172531** Thành công,
+  phiếu nhập **184573** "Trả từ đơn: 889151283".
 
 **Đơn đi đổi**: CS tạo trên Nhanh (sản phẩm = SKU **đổi sang**, nhãn **Đơn đi_Đổi**). Khi CS gõ MVĐ đơn đi vào ticket, bot đối
 chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi trả 1 lần.

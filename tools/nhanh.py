@@ -132,9 +132,26 @@ class Phien:
 
 # ======================= đồng bộ =======================
 
+NHAN_DI_DOI = "Đơn đi_Đổi"
+
+
+def doi_hang(o):
+    """Thông tin đổi hàng của 1 đơn (web Nhanh hoặc Open API) — chỉ lưu MÃ, không lưu ghi chú/khách:
+    nhan = tên nhãn; goc_doi = mã đơn sàn gốc nếu là ĐƠN ĐI ĐỔI (CS ghi đầu ghi chú nội bộ "<mã gốc>-Đổi hàng …");
+    tra_tu = ID đơn gốc nếu là ĐƠN VỀ / đơn trả (info.idReturn). Dò trên Nhanh thật 30/11/2026 (đơn 892257973 / 895172531)."""
+    import re
+    i = o.get("info") or o
+    nhan = [str(t.get("name") or "") for t in (o.get("tags") or []) if isinstance(t, dict)]
+    ghi = str(i.get("privateDescription") or "")
+    m = re.match(r"\s*([0-9A-Z]{10,20})\s*-\s*[ĐD][oổ]i\s*h[aà]ng", ghi, re.I)
+    goc = m.group(1).upper() if m and (NHAN_DI_DOI in nhan or not nhan) else ""
+    tra = str(i.get("idReturn") or i.get("returnFromId") or "")
+    return {"nhan": nhan, "goc_doi": goc, "tra_tu": "" if tra in ("", "0") else tra}
+
+
 def gon_don(o, kenh):
     i, c, ch = o.get("info") or {}, o.get("carrier") or {}, o.get("channel") or {}
-    return {"id": str(i.get("id")), "kenh": kenh, "ma_san": str(ch.get("apiOrderId") or ""),
+    return {**doi_hang(o), "id": str(i.get("id")), "kenh": kenh, "ma_san": str(ch.get("apiOrderId") or ""),
             "mvd": str(c.get("carrierCode") or ""), "dvvc": c.get("name") or "", "st": i.get("status"),
             "st_ten": i.get("statusName") or "", "tao": i.get("createdDateTime") or "",
             "cap_nhat": i.get("updatedDateTime") or "", "gui_dvvc": c.get("sendCarrierDate") or "",

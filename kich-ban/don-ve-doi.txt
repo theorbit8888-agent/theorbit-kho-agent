@@ -64,3 +64,14 @@ dv
 kho: /dondoi_ve TT1001 SO-A4-RIVET-L
 bam 2
 dv
+# 12) KHO GHI ĐƠN ĐI ĐỔI (như dòng 320 bảng 09, 30/11): GHN3001 là đơn đi đổi của TT1001 → bot tự dùng đơn gốc TT1001,
+#     SKU kho ghi thiếu tiền tố "RIVET-L" → bot tự ra SO-A4-RIVET-L
+nhanh-doidi GHN3001 TT1001 SO-A4-RIVET-M
+kho: /dondoi_ve GHN3001 RIVET-L
+bam 2
+# 13) đơn gốc đã có đơn về trên Nhanh (chưa có phiếu) → chặn
+nhanh-donve TT1001
+kho: /dondoi_ve TT1001 SO-A4-RIVET-L
+# 14) gõ nhầm chính đơn về (ID 990009) → chặn
+kho: /dondoi_ve 990009 SO-A4-RIVET-L
+dv

@@ -70,21 +70,32 @@ def _sku(x):
 
 
 # ======================= kiểm trước (chỉ đọc) =======================
-def _xau_09(o):
-    """Kiện hoàn của đơn này ở bảng 09 bị ghi lỗi/tráo/thiếu?"""
+def _xau_09(*ds):
+    """Kiện hoàn của các đơn này (đơn gốc + đơn đi đổi) ở bảng 09 bị ghi lỗi/tráo/thiếu?"""
     try:
         import nhap_hoan as NHH
-        keys = {str(o.get(k) or "").lower() for k in ("id", "ma_san", "mvd")} - {""}
+        keys = {str(o.get(k) or "").lower() for o in ds if o for k in ("id", "ma_san", "mvd")} - {""}
         for r in TG.rows(TK.HOAN):
-            if keys & {str(r.get(k) or "").lower() for k in ("MVĐ", "Đơn Nhanh")} and NHH._xau(r):
+            mvd = NH.chuan_ma(r.get("MVĐ"))   # tem JT hoàn "<MVĐ>-001" → MVĐ đơn đi
+            if keys & ({str(r.get(k) or "").lower() for k in ("MVĐ", "Đơn Nhanh")} | {mvd}) and NHH._xau(r):
                 return r.get("Tình trạng")
     except Exception:
         pass
     return ""
 
 
+def _khop_sku(sku, co):
+    """Kho hay ghi thiếu tiền tố (VD 'DENIM-XANH-M' cho 'SO-B1-DENIM-XANH-M') → mã đầy đủ nếu khớp DUY NHẤT 1 món."""
+    if sku in co:
+        return sku
+    gan = [k for k in co if k.endswith("-" + sku)]
+    return gan[0] if len(gan) == 1 else ""
+
+
 def kiem(ma, sku, sl=1, r=None):
-    """→ (đơn Nhanh, None) nếu được làm; (None, lý do) nếu không."""
+    """→ (đơn Nhanh GỐC, None) nếu được làm; (None, lý do) nếu không. Đơn trả về có thêm _sku (mã đầy đủ) + _ghi (bot tự sửa gì).
+    Kho hay ghi mã ĐƠN ĐI ĐỔI (kiện về bằng tem hoàn của đơn đi, bảng 09 cột "Đơn Nhanh") → bot tự lần ra đơn gốc qua
+    ghi chú "<mã gốc>-Đổi hàng" của đơn đi (nhanh.doi_hang)."""
     sku = _sku(sku)
     if not ma or not sku:
         return None, "thiếu mã đơn gốc hoặc SKU khách trả"
@@ -94,12 +105,27 @@ def kiem(ma, sku, sl=1, r=None):
     if not o:
         return None, (f"Nhanh chưa thấy đơn <b>{esc(ma)}</b> (dữ liệu Nhanh lúc {esc(NH.meta().get('dong_bo') or '?')}). "
                       "Đơn sàn chưa về Nhanh thì Tải đơn trước, hoặc gõ đúng mã đơn sàn / ID Nhanh")
-    xau = _xau_09(o)
+    ghi, di = [], None
+    if o.get("goc_doi"):   # mã kho ghi là ĐƠN ĐI ĐỔI → dùng đơn gốc
+        di = o
+        o = NH.don_theo_ma(o["goc_doi"])
+        if not o:
+            return None, (f"<b>{esc(ma)}</b> là đơn đi đổi (ID {esc(di['id'])}) của đơn gốc <b>{esc(di['goc_doi'])}</b>, nhưng dữ liệu "
+                          "Nhanh của bot (14 ngày) chưa có đơn gốc → kho tạo tay theo SOP mục B, hoặc chờ đồng bộ rồi gõ lại "
+                          f"<code>/dondoi_ve {esc(di['goc_doi'])} {esc(sku)}</code>")
+        ghi.append(f"{ma} là đơn đi đổi → dùng đơn gốc {o['ma_san'] or o['id']} (ID {o['id']})")
+    elif o.get("tra_tu"):   # mã kho ghi là chính đơn về / đơn trả
+        return None, f"<b>{esc(ma)}</b> đã là đơn trả/đơn về (trả từ đơn {esc(o['tra_tu'])}) → không tạo nữa"
+    xau = _xau_09(o, di)
     if xau:
         return None, f"kiện hoàn của đơn này ghi <b>{esc(xau)}</b> ở bảng 09 → không tạo đơn về, xử lý khiếu nại (ticket HHV)"
     if o["ma_san"].upper().endswith("R") or o.get("st") in (71, 72, 74):
         return None, (f"đơn {esc(o['ma_san'] or o['id'])} là đơn trả / hàng sàn hoàn ({esc(o.get('st_ten') or o.get('st'))}) → "
                       "dùng \"Nhập hoàn kho\" trên Nhanh (SOP mục A), không dùng lệnh này")
+    da_ve = [x for x in NH.orders().values() if x.get("tra_tu") == o["id"]]
+    if da_ve:
+        return None, (f"đơn gốc {esc(o['ma_san'] or o['id'])} đã có đơn về <b>{esc(da_ve[0]['id'])}</b> "
+                      f"({esc(da_ve[0].get('st_ten') or da_ve[0].get('st'))}) → không tạo nữa (tránh cộng tồn 2 lần)")
     try:
         import nhap_hoan as NHH
         ok, ly = NHH.Nhanh().da_nhap(None, o["id"])
@@ -110,15 +136,19 @@ def kiem(ma, sku, sl=1, r=None):
     co = {}
     for p in o.get("sp") or []:
         co[_sku(p.get("ma"))] = co.get(_sku(p.get("ma")), 0) + int(p.get("sl") or 1)
-    if sku not in co:
-        return None, (f"đơn gốc không có <b>{esc(sku)}</b> (đơn có: {esc(', '.join(f'{k}×{v}' for k, v in co.items()) or 'trống')}). "
+    du = _khop_sku(sku, co)
+    if not du:
+        return None, (f"đơn gốc {esc(o['ma_san'] or o['id'])} không có <b>{esc(sku)}</b> (đơn có: "
+                      f"{esc(', '.join(f'{k}×{v}' for k, v in co.items()) or 'trống')}). "
                       "Ghi SKU khách TRẢ VỀ (món cũ), không phải món đổi sang")
-    if int(sl) > co[sku]:
-        return None, f"đơn gốc chỉ có {co[sku]} cái {esc(sku)}, không trả {sl} được"
+    if du != sku:
+        ghi.append(f"SKU {sku} → {du}")
+    if int(sl) > co[du]:
+        return None, f"đơn gốc chỉ có {co[du]} cái {esc(du)}, không trả {sl} được"
     for v in st_doc().values():
         if v.get("id_goc") == o["id"] and v.get("tt") not in ("huy", "loi"):
             return None, f"đơn này đã có việc {esc(v['id'])} ({esc(TT_TEN.get(v.get('tt'), v.get('tt')))}) — không tạo 2 lần"
-    return o, None
+    return {**o, "_sku": du, "_ghi": ghi}, None
 
 
 TT_TEN = {"cho": "chờ bấm ✅", "chay": "bot đang làm trên Nhanh", "xem": "đã điền form xem trước", "luu": "đã Lưu, chờ Nhanh cộng tồn",
@@ -138,6 +168,8 @@ def _the(v, them=None):
                 + (f" · ticket {v['tid']}" if v.get("tid") else ""),
                 f"Khách trả {KH.ten_sku(v['sku'])} × {v['sl']} về kho — cần đơn \"Khách trả lại hàng\" để Nhanh cộng tồn",
                 viec, "Bot (kho / chủ shop bấm ✅)", icon="📥")]
+    for g in v.get("ghi") or []:
+        L.append(f"🔁 Bot tự sửa: {esc(g)}")
     if ngoai:
         L.append("⚠️ Đơn gốc còn món khác: " + ", ".join(f"{esc(p.get('ma'))}×{p.get('sl')}" for p in ngoai)
                  + " — bot sẽ bỏ khỏi đơn về; không bỏ được thì dừng, không Lưu.")
@@ -159,7 +191,7 @@ def tao_viec(chat, reply_to, ma, sku, sl, nguoi, r=None):
         return tsend(chat, KH.the("Chưa tạo đơn về được", ma, re.sub(r"<[^>]+>", "", ly), None, None, icon="⛔"), reply_to=reply_to)
     st = st_doc()
     vid = "DV-" + now().strftime("%d%m%H%M") + f"-{len(st) + 1}"
-    v = {"id": vid, "ma": ma, "ma_san": o["ma_san"], "id_goc": o["id"], "sku": _sku(sku), "sl": int(sl),
+    v = {"id": vid, "ma": ma, "ma_san": o["ma_san"], "id_goc": o["id"], "sku": o["_sku"], "sl": int(sl), "ghi": o["_ghi"],
          "sp_goc": o.get("sp") or [], "tid": (r or {}).get("ID", ""), "chat": chat, "nguoi": nguoi,
          "luc": now().strftime("%Y-%m-%d %H:%M"), "tt": "cho"}
     st[vid] = v
