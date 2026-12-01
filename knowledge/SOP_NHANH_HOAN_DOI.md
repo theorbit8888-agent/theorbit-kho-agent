@@ -150,7 +150,8 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
 - Bot báo nhóm Kho, mỗi kiện 2 nút: **✅ Có hàng** (kho quét /hoan, không khiếu nại) · **❌ Chưa nhận** (bot khiếu nại sàn).
   Kho bấm ngay trong ngày (hạn ghi trên thẻ). Bot KHÔNG tự khiếu nại khi kho chưa bấm (01/12: 3 kiện SPX báo giao 29–30/11,
   bảng 09 chưa có, kho kiểm lại thì CÓ hàng).
-- Shopee: nút "Khiếu Nại" → lý do **"Chưa nhận được hàng trả về"** + mô tả (MVĐ trả, ngày ĐVVC báo giao). TikTok: "Kháng nghị"
-  chỉ mở khi kiện trả đã giao hoặc 5 ngày chưa giao; form TikTok bot chưa học → bot chụp ảnh, kho/CSKH gửi tay.
+- Shopee: nút "Khiếu Nại" → lý do **"Chưa nhận được hàng trả về"** + mô tả (MVĐ trả, ngày ĐVVC báo giao).
+- TikTok: nút "Kháng nghị" → lý do **"Tôi không nhận được kiện hàng hoàn trả"** + "Thêm chi tiết" (≤200 ký tự) → Gửi; tải bằng
+  chứng không bắt buộc. TikTok chỉ mở form khi kiện trả đã giao hoặc 5 ngày chưa giao — chưa mở thì bot báo CSKH gửi tay sau.
 - Mặc định **xem trước**: bot điền form, chụp gửi nhóm rồi bấm Hủy. Chủ shop gõ **/khieunai bat** để gửi thật, **/khieunai tat** để tắt.
 - Chrome của bot phải đăng nhập Shopee + TikTok Seller Center: chủ shop gõ **/dangnhapsan** (1 lần, có OTP thì nhập).

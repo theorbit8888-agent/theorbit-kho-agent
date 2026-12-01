@@ -37,3 +37,7 @@ kn-san shopee 261129YYYYYYYY SPXVN0611111111B 6
 khieunai
 bam 2
 kho: /khieunai
+# 7) TikTok kiện trả mới "Đã lấy" (chưa giao), còn 8 giờ → vẫn hỏi kho; đã BẬT → Chưa nhận = gửi kháng nghị thật
+kn-san tiktok 587300000000000001 - 8 -
+khieunai
+bam 2

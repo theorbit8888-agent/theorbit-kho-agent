@@ -607,7 +607,9 @@ def dong(line):
         KN_SAN[:] = [x for x in KN_SAN if x["ma"] != ma_]
         KN_SAN.append({"san": san_, "ma": ma_, "rq": ("RQ" + ma_) if san_ == "shopee" else ma_, "mvd": mvd_, "ten": "Áo giả",
                        "tt": "Chờ bạn xác nhận hàng trả về" if san_ == "shopee" else "Yêu cầu hoàn tiền đã hoàn tất",
-                       "han": f"{gio_}giờ", "gio": gio_, "giao": a_[4] if len(a_) > 4 else "29-11-2026", "nut": True})
+                       "han": f"{gio_}giờ", "gio": gio_, "nut": True,
+                       "giao": "" if len(a_) > 4 and a_[4] == "-" else (a_[4] if len(a_) > 4 else "29-11-2026"),
+                       "kv": "Đã lấy 28/11/2026" if len(a_) > 4 and a_[4] == "-" else "Đã giao"})
         return print(f"   (sàn {san_}: yêu cầu trả {ma_} còn {gio_} giờ, hàng trả đã giao)")
     if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
         KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
