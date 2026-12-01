@@ -5,7 +5,8 @@ Bot vào trang trả hàng Shopee + TikTok, lấy yêu cầu trả hàng CÒN �
 chiếu bảng 09 · HÀNG HOÀN NHẬN: kiện KHÔNG có ở bảng 09 → báo nhóm Kho, mỗi kiện 2 nút:
   ✅ Có hàng   → kho quét /hoan như thường, KHÔNG khiếu nại
   ❌ Chưa nhận → bot khiếu nại trên sàn đòi hàng: Shopee "Khiếu Nại" lý do "Chưa nhận được hàng trả về";
-                 TikTok "Kháng nghị" (TikTok chỉ cho khi kiện đã giao hoặc 5 ngày chưa giao)
+                 TikTok "Kháng nghị" lý do "Tôi không nhận được kiện hàng hoàn trả" + chi tiết (TikTok chỉ mở form khi kiện trả đã giao
+                 hoặc 5 ngày chưa giao; chưa mở → báo CSKH gửi tay khi TikTok cho)
 Bot KHÔNG tự khiếu nại khi kho chưa xác nhận "Chưa nhận" (kho có thể đang giữ kiện chưa quét — 01/12: 3 kiện SPX báo giao
 29–30/11, bảng 09 chưa có, kho kiểm lại thì có hàng). Lịch: 10h mỗi ngày (chủ shop chốt 01/12).
 
@@ -34,6 +35,7 @@ ANH_D = os.path.join(ROOT, "logs", "khieu_nai")
 SP_URL = "https://banhang.shopee.vn/portal/sale/returnrefundcancel"
 TT_URL = "https://seller-vn.tiktok.com/order/return?tab=800"
 LY_DO_SP = "Chưa nhận được hàng trả về"
+LY_DO_TT = "Tôi không nhận được kiện hàng hoàn trả"
 HAN_GIO = 24      # chỉ lấy yêu cầu còn ≤ 24 giờ (chủ shop: "hạn trả hàng còn lại 1 ngày")
 NHAC_GIO = 2      # còn ≤ 2 giờ mà kho chưa bấm → nhắc lại (chỉ khi có lượt chạy thêm, VD chạy tay; lịch chỉ 10h)
 TEN = {"shopee": "Shopee", "tiktok": "TikTok"}
@@ -191,7 +193,9 @@ def can_hoi(x):
         return False
     if x["san"] == "shopee":
         return x.get("tt", "").startswith("Chờ bạn xác nhận hàng trả về")
-    return bool(x.get("giao"))   # TikTok: kiện trả "Đã giao"
+    # TikTok: có nút Kháng nghị + đếm ngược ≤ 24 giờ (hạn kháng nghị). Kiện trả đã giao / đang giao / đã lấy đều hỏi kho;
+    # TikTok chỉ mở form khi kiện đã giao hoặc 5 ngày chưa giao — chưa mở thì bot báo gửi tay.
+    return True
 
 
 def bang09():
@@ -213,7 +217,9 @@ def _key(x):
 def _the(v, them=None):
     han = (now() if not v.get("han_luc") else datetime.strptime(v["han_luc"], "%Y-%m-%d %H:%M"))
     t = KH.the(f"Kiện trả {TEN[v['san']]} chưa thấy về kho", f"{v['ma']}" + (f" · MVĐ trả {v['mvd']}" if v.get("mvd") else ""),
-               f"{TEN[v['san']]} báo hàng trả đã giao cho shop{(' ngày ' + v['giao']) if v.get('giao') else ''}, bảng 09 chưa có kiện này",
+               (f"{TEN[v['san']]} báo hàng trả đã giao cho shop{(' ngày ' + v['giao']) if v.get('giao') else ''}" if v.get("giao")
+                or v["san"] == "shopee" else f"TikTok: kiện trả '{v.get('kv') or '?'}', sắp hết hạn kháng nghị")
+               + ", bảng 09 chưa có kiện này",
                ["Kho tìm kiện (kể cả lô chưa quét) rồi bấm nút",
                 "Có hàng → quét /hoan như thường · Chưa nhận → bot khiếu nại sàn đòi hàng"], "Kho",
                han=f"{han:%H:%M %d/%m}", icon="🔎",
@@ -244,7 +250,7 @@ def quet(send=False):
         han = now() + timedelta(hours=x["gio"])
         if not v:
             v = st[k] = {"key": k, "san": x["san"], "ma": x["ma"], "rq": x["rq"], "mvd": x.get("mvd") or "", "ten": x.get("ten") or "",
-                         "giao": x.get("giao") or "", "han_luc": han.strftime("%Y-%m-%d %H:%M"), "tt": "cho",
+                         "giao": x.get("giao") or "", "kv": x.get("kv") or "", "han_luc": han.strftime("%Y-%m-%d %H:%M"), "tt": "cho",
                          "chat": str(TK.E.get("CHAT_ID") or ""), "mid": "", "tao": now().strftime("%Y-%m-%d %H:%M")}
             moi += 1
             out.append(f"MỚI {k} còn {x['gio']:.1f}h")
@@ -302,10 +308,12 @@ CHAY = _chay_nen   # sân thử thay bằng hàm giả
 
 
 # ======================= mở form khiếu nại =======================
-def _mo_ta(v):
-    return (f"Shop CHƯA NHẬN được hàng trả về. ĐVVC báo đã giao{(' ngày ' + v['giao']) if v.get('giao') else ''}"
+def _mo_ta(v, toi_da=250):
+    tt = (f"ĐVVC báo đã giao{(' ngày ' + v['giao']) if v.get('giao') else ''}" if v.get("giao") or not v.get("kv")
+          else f"Trạng thái kho vận: {v['kv']}")
+    return (f"Shop CHƯA NHẬN được hàng trả về. {tt}"
             f"{(' (MVĐ ' + v['mvd'] + ')') if v.get('mvd') else ''} nhưng kho không nhận được kiện. "
-            "Đề nghị sàn kiểm tra hành trình và đòi lại hàng / bồi thường cho shop.")[:250]
+            "Đề nghị sàn kiểm tra hành trình và đòi lại hàng / bồi thường cho shop.")[:toi_da]
 
 
 def kn_shopee(page, v, gui, anh):
@@ -363,8 +371,36 @@ def kn_tiktok(page, v, gui, anh):
     if "Vui lòng đợi đến khi có thể khiếu nại" in (page.inner_text("body") or ""):
         raise Dung("TikTok chưa mở kháng nghị cho đơn này (chỉ cho khi kiện trả đã giao hoặc 5 ngày chưa giao) — CSKH theo dõi, "
                    "gửi kháng nghị tay ngay khi TikTok cho")
-    # form kháng nghị TikTok chưa dò trên trang thật (01/12/2026 chưa đơn nào mở được) → chỉ chụp, kho gửi tay
-    raise Dung("form kháng nghị TikTok bot chưa học — CSKH/kho gửi kháng nghị tay theo ảnh (lý do: chưa nhận được hàng trả về)")
+    # form dò trên trang thật 01/12/2026 (đơn 587147016895563533): ngăn "core-drawer-content" · "Chọn lý do kháng nghị" (radio)
+    # → chọn lý do hiện "Tải bằng chứng lên" (KHÔNG bắt buộc) + ô "Thêm chi tiết" (≤200) → Hủy / Gửi
+    d = page.locator("[class*=drawer]:visible", has_text="Chọn lý do kháng nghị").last
+    if not d.count():
+        raise Dung("không mở được ngăn 'Chọn lý do kháng nghị' của TikTok")
+    lb = d.locator("label", has_text=LY_DO_TT).first   # bấm cả <label class=core-radio> (bấm chữ bên trong không chọn — dò 01/12)
+    (lb if lb.count() else d.get_by_text(LY_DO_TT, exact=True).first).click(); _cho(page, 1500)
+    if not page.evaluate("""(ly) => { const d = [...document.querySelectorAll('[class*=drawer]')].filter(e => e.offsetParent &&
+        (e.innerText || '').includes('Chọn lý do kháng nghị')).pop(); if (!d) return false;
+        let e = [...d.querySelectorAll('*')].filter(x => x.textContent.trim() === ly).sort((a, b) => a.querySelectorAll('*').length
+        - b.querySelectorAll('*').length)[0];
+        for (let k = 0; e && k < 6; k++, e = e.parentElement) { const r = e.querySelector('input[type=radio]'); if (r) return r.checked; }
+        return false; }""", LY_DO_TT):
+        raise Dung(f"chưa chọn được lý do '{LY_DO_TT}'")
+    o = d.locator("textarea").first
+    if not o.count():
+        raise Dung("không thấy ô 'Thêm chi tiết'")
+    o.click(); o.fill(_mo_ta(v, 200)); _cho(page, 600)
+    f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-form2.png"); page.screenshot(path=f); anh.append(f)
+    if not gui:
+        d.locator("button", has_text="Hủy").first.click(); _cho(page, 1000)
+        return "xem"
+    b = d.locator("button", has_text="Gửi").last
+    if b.is_disabled():
+        raise Dung("nút Gửi đang khoá (TikTok đòi thêm thông tin) — CSKH gửi tay theo ảnh")
+    b.click(); _cho(page, 4000)
+    f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-xong.png"); page.screenshot(path=f); anh.append(f)
+    if page.locator("[class*=drawer]:visible", has_text="Chọn lý do kháng nghị").count():
+        raise Dung("bấm Gửi nhưng ngăn kháng nghị vẫn mở (TikTok báo lỗi?) — CSKH xem ảnh, gửi tay")
+    return "gui"
 
 
 def chay(k):
@@ -410,18 +446,21 @@ def ket(k, kq, loi, anh):
     if loi:
         v["tt"] = "loi"
         t = KH.the(f"Bot chưa gửi được khiếu nại {TEN[v['san']]}", v["ma"], loi,
-                   ["Kho/CSKH vào Seller Center gửi tay: lý do 'Chưa nhận được hàng trả về', mô tả kèm MVĐ trả",
+                   [f"Kho/CSKH vào Seller Center gửi tay: lý do '{LY_DO_SP if v['san'] == 'shopee' else LY_DO_TT}', mô tả kèm MVĐ trả",
                     f"Hạn: {v.get('han_luc', '')}"], "Kho / CSKH", icon="⚠️")
     elif kq == "xem":
         v["tt"] = "xem"
         t = KH.the(f"Đã điền khiếu nại {TEN[v['san']]} — XEM TRƯỚC", v["ma"],
-                   f"Bot đã chọn lý do '{LY_DO_SP}' + mô tả như ảnh rồi bấm Hủy (CHƯA gửi — chế độ xem trước)",
+                   f"Bot đã chọn lý do '{LY_DO_SP if v['san'] == 'shopee' else LY_DO_TT}' + mô tả như ảnh rồi bấm Hủy "
+                   "(CHƯA gửi — chế độ xem trước)",
                    ["Kho/CSKH vào Seller Center gửi khiếu nại y như ảnh trước hạn",
                     "Ảnh đúng nhiều lần → chủ shop gõ /khieunai bat để bot gửi thật"], "Kho / CSKH", icon="🔎")
     else:
         v["tt"] = "gui"
-        t = KH.the(f"Bot đã gửi khiếu nại {TEN[v['san']]}", v["ma"], "Lý do: chưa nhận được hàng trả về (ảnh kèm theo)",
-                   ["CSKH theo dõi phản hồi của sàn ở mục 'Đã khiếu nại đến Shopee'"], "CSKH", icon="✅")
+        t = KH.the(f"Bot đã gửi khiếu nại {TEN[v['san']]}", v["ma"],
+                   f"Lý do: {LY_DO_SP if v['san'] == 'shopee' else LY_DO_TT} (ảnh kèm theo)",
+                   ["CSKH theo dõi phản hồi của sàn ở mục " + ("'Đã khiếu nại đến Shopee'" if v["san"] == "shopee"
+                                                                  else "'Đã khiếu nại/tranh chấp' (TikTok)")], "CSKH", icon="✅")
     st_ghi(st)
     try:
         tsend(v["chat"], t, reply_to=v.get("mid") or None)
