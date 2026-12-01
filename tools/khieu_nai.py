@@ -316,6 +316,32 @@ def _mo_ta(v, toi_da=250):
             "Đề nghị sàn kiểm tra hành trình và đòi lại hàng / bồi thường cho shop.")[:toi_da]
 
 
+def _chup_bang_chung(page, ma, chu_kv, path):
+    """Bằng chứng khi hàng KHÔNG về (không có ảnh hàng): chụp đúng khung đơn trên trang sàn — mã đơn + hành trình hàng trả
+    ("Đã giao hàng ngày …" / "Trạng thái kho vận trả hàng") do chính sàn/ĐVVC ghi. Không chụp được khung → chụp cả trang."""
+    h = page.evaluate_handle("""([ma, chu]) => [...document.querySelectorAll('div, tr, section')].filter(x => x.offsetParent
+        && (x.innerText || '').includes(ma) && chu.some(c => (x.innerText || '').includes(c)))
+        .sort((a, b) => a.innerText.length - b.innerText.length)[0] || null""", [ma, chu_kv])
+    e = h.as_element() if h else None
+    try:
+        (e.screenshot(path=path) if e else page.screenshot(path=path))   # đúng khung đơn (dò 01/12: khung ~1194×230 có "Đã giao")
+    except Exception:
+        page.screenshot(path=path)
+    return path
+
+
+def _tai_bang_chung(khung, path, page):
+    """Ô tải tệp trong hộp khiếu nại → tải ảnh bằng chứng. Ô chỉ nhận video → Dung (bot không có video)."""
+    fi = khung.locator("input[type=file]")
+    if not fi.count():
+        return False
+    acc = (fi.first.get_attribute("accept") or "").lower()
+    if acc and not any(x in acc for x in ("image", "png", "jpg", "jpeg", "*")):
+        raise Dung(f"sàn chỉ nhận tệp '{acc}' (không nhận ảnh) — kho/CSKH gửi tay")
+    fi.first.set_input_files(path); _cho(page, 5000)
+    return True
+
+
 def kn_shopee(page, v, gui, anh):
     page.goto(SP_URL, wait_until="domcontentloaded"); _cho(page, 5000)
     _ra_dang_nhap(page, "shopee")
@@ -327,6 +353,9 @@ def kn_shopee(page, v, gui, anh):
                        % v["rq"]).first.locator("button", has_text="Khiếu Nại").first
     if not nut.count():
         raise Dung(f"không thấy nút Khiếu Nại của yêu cầu {v['rq']} (đã quá hạn / đã khiếu nại?)")
+    bc = _chup_bang_chung(page, v["rq"], ["Đã giao hàng ngày", "Vận chuyển hàng hoàn", v.get("mvd") or "SPXVN"],
+                          os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-bang-chung.png"))
+    anh.append(bc)
     nut.click(); _cho(page, 2500)
     m = page.locator(".eds-modal__box:visible, [role=dialog]:visible").last
     if "Khiếu nại tới Shopee" not in (m.inner_text() or ""):
@@ -343,8 +372,13 @@ def kn_shopee(page, v, gui, anh):
     m.locator("button", has_text="Tiếp tục").first.click(); _cho(page, 3000)
     f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-buoc2.png"); page.screenshot(path=f); anh.append(f)
     m2 = page.locator(".eds-modal__box:visible, [role=dialog]:visible").last
-    if m2.count() and m2.locator("input[type=file]").count():
-        raise Dung("Shopee đòi tải bằng chứng ở bước 2 — kho gửi tay (ảnh bước 2 kèm theo)")
+    if m2.count():
+        # hàng KHÔNG về nên không có ảnh hàng: bằng chứng = ảnh khung đơn có hành trình "Đã giao" của ĐVVC (chủ shop 01/12)
+        if _tai_bang_chung(m2, bc, page):
+            f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-da-tai.png"); page.screenshot(path=f); anh.append(f)
+        for o2 in m2.locator("textarea").all():
+            if not (o2.input_value() or "").strip():
+                o2.fill(_mo_ta(v)); _cho(page, 400)
     for chu in ("Gửi", "Xác nhận", "Gửi khiếu nại"):
         b = m2.locator("button", has_text=chu) if m2.count() else page.locator("button", has_text=chu)
         if b.count():
@@ -360,6 +394,9 @@ def kn_tiktok(page, v, gui, anh):
     page.goto(TT_URL, wait_until="domcontentloaded"); _cho(page, 6000)
     _ra_dang_nhap(page, "tiktok")
     _bam_chu(page, "Đã hiểu"); _cho(page, 600)
+    bc = _chup_bang_chung(page, v["ma"], ["Trạng thái kho vận trả hàng"],
+                          os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-bang-chung.png"))
+    anh.append(bc)
     ok = page.evaluate("""(id) => { const c = [...document.querySelectorAll('div')].filter(d => (d.innerText || '').includes(id)
         && [...d.querySelectorAll('button')].some(x => x.innerText.trim() === 'Kháng nghị')).sort((a, b) => a.innerText.length
         - b.innerText.length)[0]; if (!c) return false; const b = [...c.querySelectorAll('button')].find(x => x.innerText.trim()
@@ -389,6 +426,10 @@ def kn_tiktok(page, v, gui, anh):
     if not o.count():
         raise Dung("không thấy ô 'Thêm chi tiết'")
     o.click(); o.fill(_mo_ta(v, 200)); _cho(page, 600)
+    try:   # "Tải bằng chứng lên — cải thiện tỷ lệ thành công" (không bắt buộc): ảnh khung đơn có trạng thái kho vận
+        _tai_bang_chung(d, bc, page)
+    except Dung:
+        pass
     f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-form2.png"); page.screenshot(path=f); anh.append(f)
     if not gui:
         d.locator("button", has_text="Hủy").first.click(); _cho(page, 1000)
