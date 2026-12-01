@@ -18,6 +18,8 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
    Chưa có biên bản hôm nay → bấm **+** → *Thêm biên bản bàn giao*:
    - Kho hàng: **KHO TỔNG - CN QUẬN 2**
    - Hãng vận chuyển: theo kiện (**SPX Express** cho Shopee, **J&T Express** cho TikTok…)
+     ⚠ Nhanh chỉ nhận đơn vào biên bản **cùng hãng với đơn** (sai hãng báo "Đơn hàng thuộc hãng vận chuyển khác"). Đơn Shopee đi
+       **Giaohangnhanh / Việt Nam Post**… → tạo thêm biên bản hãng đó (01/12/2026: 3890 SPX, 3891 GHN, 3892 VNPost). Bot 13h tự làm.
    - Loại biên bản: **Nhận HVC hoàn về**
    - Biên bản sàn: **Biên bản Shopee** / TikTok
    - Ghi chú (nếu có) → **Lưu**

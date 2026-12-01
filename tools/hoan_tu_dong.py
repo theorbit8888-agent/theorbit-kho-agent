@@ -165,9 +165,38 @@ def _cho(page, ms=1200):
     page.wait_for_timeout(ms)
 
 
-def bien_ban(page, k, log):
-    """Chọn biên bản hôm nay của sàn k (JT/SPX, Nhận HVC hoàn về); chưa có → tạo như kho làm tay."""
-    s = SAN[k]
+# Tên hãng đúng như ô "Hãng vận chuyển" trong bảng Thêm biên bản (Nhanh 01/12/2026). Nhanh CHỈ cho nhập đơn vào biên
+# bản CÙNG hãng với đơn ("Đơn hàng thuộc hãng vận chuyển khác") → đơn Shopee đi GHN/VNPost cần biên bản GHN/VNPost riêng.
+HANG = ["Viettel Post", "Giaohangnhanh", "Giao hàng tiết kiệm", "Tự Vận Chuyển", "Ahamove", "Việt Nam Post", "JT Express",
+        "EMS", "Best Express", "SuperShip", "SPX Express", "Grab Express"]
+_HANG_GOI = {"ghn": "Giaohangnhanh", "giaohangnhanh": "Giaohangnhanh", "ghtk": "Giao hàng tiết kiệm",
+             "giaohangtietkiem": "Giao hàng tiết kiệm", "vnpost": "Việt Nam Post", "vietnampost": "Việt Nam Post",
+             "buudien": "Việt Nam Post", "jt": "JT Express", "jtexpress": "JT Express", "j&t": "JT Express",
+             "jandtexpress": "JT Express", "spx": "SPX Express", "spxexpress": "SPX Express", "shopeeexpress": "SPX Express",
+             "viettelpost": "Viettel Post", "vtp": "Viettel Post", "bestexpress": "Best Express", "ems": "EMS",
+             "ahamove": "Ahamove", "grabexpress": "Grab Express", "supership": "SuperShip"}
+
+
+def hang_cua(o, k):
+    """Hãng của đơn (cột dvvc trong cache Nhanh) → tên trong ô Hãng vận chuyển. Không rõ → hãng mặc định của sàn."""
+    t = re.sub(r"[^a-z0-9&]", "", _bo_dau(o.get("dvvc") or "").replace("đ", "d"))
+    if not t:
+        return SAN[k]["hang"]
+    if t in _HANG_GOI:
+        return _HANG_GOI[t]
+    for h in HANG:
+        if re.sub(r"[^a-z0-9&]", "", _bo_dau(h)) == t:
+            return h
+    for g, h in _HANG_GOI.items():
+        if len(g) > 3 and g in t:
+            return h
+    return SAN[k]["hang"]
+
+
+def bien_ban(page, k, log, hang=None):
+    """Chọn biên bản hôm nay của sàn k theo HÃNG của đơn (mặc định JT/SPX; Nhận HVC hoàn về); chưa có → tạo như kho
+    làm tay. Mỗi sàn mỗi ngày mỗi hãng 1 biên bản (01/12: Shopee có 3890 SPX, 3891 GHN, 3892 VNPost)."""
+    s = dict(SAN[k], hang=hang or SAN[k]["hang"])
     dd = now().strftime("%d/%m")
     sel = page.locator("select.form-select").first
 
@@ -381,22 +410,21 @@ def lam(kq, log):
             page.goto(url, wait_until="domcontentloaded"); _cho(page, 3500)
             if "/login" in page.url:
                 raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn — chủ shop gõ /dangnhapnhanh")
-            try:
-                bb = bien_ban(page, k, log)
-            except Exception as e:
-                for ma in ds:
-                    out[ma] = ("loi", f"biên bản: {e}", "")
-                continue
-            dau = True
-            for ma, d in ds.items():
+            dau, bb_loi = True, {}
+            for ma, d in sorted(ds.items(), key=lambda x: hang_cua(x[1]["o"], k) != SAN[k]["hang"]):
+                hang = hang_cua(d["o"], k)
+                if hang in bb_loi:   # biên bản hãng này đã lỗi → không thử lại từng đơn (mỗi lần chờ ~10s)
+                    out[ma] = ("loi", f"biên bản {hang}: {bb_loi[hang]}", "")
+                    continue
                 if not dau:   # Xác nhận xong khung quét VẪN giữ dòng đơn vừa nhập (thử thật 30/11) → tải lại trang mỗi đơn
                     page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
-                    try:
-                        bien_ban(page, k, log)
-                    except Exception as e:
-                        out[ma] = ("loi", f"biên bản: {e}", bb)
-                        continue
                 dau = False
+                try:
+                    bb = bien_ban(page, k, log, hang)
+                except Exception as e:
+                    bb_loi[hang] = str(e)[:150]
+                    out[ma] = ("loi", f"biên bản {hang}: {bb_loi[hang]}", "")
+                    continue
                 try:
                     mo_ta = nhap_1(page, ma, d, log)
                     if d.get("trao"):
@@ -411,12 +439,12 @@ def lam(kq, log):
                             out[ma] = ("loi", f"ĐÃ nhập hoàn nhưng CHƯA xuất khác món lỗi ({e}) → kho xuất khác tay, ghi chú {mvd}", bb)
                             try:
                                 page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
-                                bien_ban(page, k, log)
+                                bien_ban(page, k, log, hang)
                             except Exception:
                                 pass
                             continue
                         page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)   # về lại trang nhập hoàn
-                        bien_ban(page, k, log)
+                        bien_ban(page, k, log, hang)
                     out[ma] = ("ok", mo_ta, bb)
                 except Exception as e:
                     out[ma] = ("loi", str(e)[:200], bb)
