@@ -375,7 +375,11 @@ def _nh_gia(v):   # không mở Nhanh thật: khớp NCC theo danh sách giả, 
     v["ncc_nhanh"] = ten_ncc
     if not v.get("luu_that"):
         return "", "", []
-    return str(186000 + len(nhap_hang.st_doc())), "", []
+    bid = str(186000 + len(nhap_hang.st_doc()))
+    bs = json.load(open(PHIEU_F)) if os.path.exists(PHIEU_F) else []   # phiếu vừa Lưu có trên "Nhanh" để bot đối chiếu
+    bs.append({"id": bid, "ngay": time.strftime("%Y-%m-%d"), "kho": "", "mo_ta": "", "sp": {s: n for s, n in v["ds"]}})
+    json.dump(bs, open(PHIEU_F, "w"))
+    return bid, "", []
 
 
 def _nh_chay(dot):

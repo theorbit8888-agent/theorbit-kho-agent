@@ -5,7 +5,7 @@ Kho gõ /hangve (NCC: … · Kho: Q2 · SKU bill thực-tế lỗi) → bot ghi 
 như kho làm tay: Kho hàng › Xuất nhập kho › Thêm mới › NHẬP KHO (nhanh.vn/inventory/bill/import2):
   Kho hàng = KHO TỔNG - CN QUẬN 2 · Loại nhập hàng = Nhà cung cấp · Nhà cung cấp = đúng NCC kho báo
   · từng SKU: gõ SKU + Enter (Nhanh tự điền giá nhập), sửa SL = thực tế − lỗi · Ghi chú "Nhập hàng ngày dd/mm/yyyy" · Lưu
-→ ghi ID phiếu vào bảng 03; lượt đồng bộ Nhanh kế tiếp tự đối chiếu số + tick "Đã nhập Nhanh" (kho_flow.py nhapnhanh).
+→ nhập số phiếu vào tin hàng về như kho bấm "✅ Đã nhập Nhanh": đối chiếu số kho kiểm, khớp thì tick 03 + gỡ nút.
 KHÔNG nhập hàng lỗi / phần thiếu (đã trừ ở SL). Dừng, báo kho, KHÔNG Lưu khi: thiếu NCC / NCC không khớp đúng 1 nhà cung cấp
 trên Nhanh · SKU không có trên Nhanh / là combo · kho báo không phải Q2 · bất kỳ bước nào không chắc.
 Tắt (bot chỉ điền form + chụp, không Lưu): chủ shop gõ "/nhaphang tat"; bật lại "/nhaphang bat". File logs/nhap_hang_tat.
@@ -256,15 +256,32 @@ def ket(dot, bill, loi, anh, v0):
                    "Kho", icon="🔎", them=[f"📦 {esc(mon_)}"])
     else:
         v["tt"] = "luu"
+        # chủ shop 01/12/2026: tạo phiếu xong PHẢI nhập số phiếu vào tin hàng về (như kho bấm "✅ Đã nhập Nhanh" + gõ ID):
+        # đối chiếu phiếu với số kho kiểm → khớp thì tick 03 + gỡ nút; lệch thì ghi "(⚠️ chưa khớp Nhanh)", giữ nút.
+        kq = ""
+        try:
+            import kho_flow as KF
+            kq = KF.kiem_id_phieu(v.get("rids") or [], bill)
+        except Exception as e:
+            print("nhap_hang: đối chiếu phiếu lỗi", e, flush=True)
+        v["sai"] = sai = kq.startswith("\n⚠️")
         for rid in v.get("rids") or []:
             try:
-                TG.kho("update", table=TG.sname("03 · NHẬP KHO"), id=rid, fields={"ID phiếu nhập Nhanh": f"{bill} (bot)"})
+                TG.kho("update", table=TG.sname("03 · NHẬP KHO"), id=rid,
+                       fields={"ID phiếu nhập Nhanh": f"{bill} (bot · ⚠️ chưa khớp Nhanh)"} if sai
+                       else {"Đã nhập Nhanh.vn": "✓", "ID phiếu nhập Nhanh": f"{bill} (bot)"})
             except Exception as e:
                 print("nhap_hang: ghi 03 lỗi", e, flush=True)
+        if not sai and v.get("mid"):
+            try:   # nút "✅ Đã nhập Nhanh (gõ ID phiếu)" ở tin hàng về không cần nữa
+                TG.api("editMessageReplyMarkup", {"chat_id": v["chat"], "message_id": v["mid"], "reply_markup": {"inline_keyboard": []}})
+            except Exception as e:
+                print("nhap_hang: gỡ nút lỗi", e, flush=True)
         t = KH.the("Bot đã tạo phiếu nhập kho Nhanh", f"phiếu {bill} · hàng về {dot}",
                    f"Nhập {sum(n for _, n in v['ds'])} cái vào {KHO_TEN} · NCC {v.get('ncc_nhanh') or v['ncc']}",
-                   ["Lượt đồng bộ Nhanh kế tiếp bot tự đối chiếu số + tick 'Đã nhập Nhanh' ở bảng 03"], "Bot", icon="✅",
-                   them=[f"📦 {esc(mon_)}"])
+                   [f"✅ Đã ghi phiếu nhập Nhanh {bill} vào bảng 03" + ("" if sai else " + tick 'Đã nhập Nhanh'")]
+                   + (["Sửa phiếu trên Nhanh theo số thực tế; bot tự đối chiếu lại (30 phút/lần)"] if sai else []),
+                   "Bot", icon="⚠️" if sai else "✅", them=[f"📦 {esc(mon_)}"]) + kq
     st_ghi(st)
     try:
         tsend(v["chat"], t, reply_to=v.get("mid") or None)
