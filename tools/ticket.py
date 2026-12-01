@@ -1746,15 +1746,14 @@ def handle(u):
     if lenh == "/dangnhapnhanh":
         if str(uid) not in duyet_ids():
             return tsend(chat, "Chỉ chủ shop dùng lệnh này.")
-        import nhanh_api as NA
-        if NA.co_api():
-            return tsend(chat, "✅ Bot kho đã nối Nhanh qua API (tự đọc 30 phút/lần), không cần đăng nhập Chrome nữa. "
-                               "Mã API hết hạn/bị thu hồi thì gõ /ketnoinhanh.")
+        # Đọc Nhanh có thể đi API, nhưng bot BẤM trên Nhanh (nhập hoàn 13h, đơn về đổi) vẫn dùng Chrome riêng → luôn mở cửa sổ
+        # đăng nhập (01/12/2026: Chrome của bot bị đăng xuất mà lệnh này chỉ trả lời "đã nối API, không cần" → không đăng nhập được)
         import subprocess
         subprocess.Popen([os.path.join(ROOT, ".venv", "bin", "python"), os.path.join(ROOT, "tools", "nhanh.py"), "login"],
                          cwd=ROOT, stdout=open(os.path.join(ROOT, "logs", "nhanh-login.out"), "a"),
                          stderr=subprocess.STDOUT, start_new_session=True)
-        return tsend(chat, "🔑 Đã mở cửa sổ Chrome riêng trên máy Mac: đăng nhập Nhanh.vn trong 15 phút, xong cửa sổ tự đóng.")
+        return tsend(chat, "🔑 Đã mở cửa sổ Chrome riêng của bot trên máy chủ: đăng nhập Nhanh.vn trong 30 phút (chọn đúng "
+                           "doanh nghiệp The ORBIT), xong cửa sổ tự đóng. Chrome này dùng cho nhập hoàn 13h + tạo đơn về đổi.")
     if lenh in EXT_CMDS and not private:
         sai = nhom_ok(lenh, chat)
         if sai:
