@@ -3,6 +3,7 @@
 nhanh-gia
 la kho
 # 1) NCC khớp đúng 1 nhà cung cấp ("trịnh" → Xưởng Jeans TRỊNH), RIVET-M về 40 thực 38 lỗi 2 → nhập 36 · REDLINE-M 20 → bot Lưu phiếu
+#    → bot nhập số phiếu vào tin hàng về (như bấm "✅ Đã nhập Nhanh"): đối chiếu khớp → tick 03 + gỡ nút
 kho: /hangve\
 NCC: Trịnh\
 Kho: Q2\
