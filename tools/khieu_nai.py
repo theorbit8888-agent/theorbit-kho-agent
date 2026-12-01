@@ -330,18 +330,6 @@ def _chup_bang_chung(page, ma, chu_kv, path):
     return path
 
 
-def _tai_bang_chung(khung, path, page):
-    """Ô tải tệp trong hộp khiếu nại → tải ảnh bằng chứng. Ô chỉ nhận video → Dung (bot không có video)."""
-    fi = khung.locator("input[type=file]")
-    if not fi.count():
-        return False
-    acc = (fi.first.get_attribute("accept") or "").lower()
-    if acc and not any(x in acc for x in ("image", "png", "jpg", "jpeg", "*")):
-        raise Dung(f"sàn chỉ nhận tệp '{acc}' (không nhận ảnh) — kho/CSKH gửi tay")
-    fi.first.set_input_files(path); _cho(page, 5000)
-    return True
-
-
 def kn_shopee(page, v, gui, anh):
     page.goto(SP_URL, wait_until="domcontentloaded"); _cho(page, 5000)
     _ra_dang_nhap(page, "shopee")
@@ -371,21 +359,15 @@ def kn_shopee(page, v, gui, anh):
         return "xem"
     m.locator("button", has_text="Tiếp tục").first.click(); _cho(page, 3000)
     f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-buoc2.png"); page.screenshot(path=f); anh.append(f)
+    # Shopee: chọn lý do → Tiếp tục → XÁC NHẬN. Không đòi hình ảnh (chủ shop 01/12) → bot không tải tệp gì.
     m2 = page.locator(".eds-modal__box:visible, [role=dialog]:visible").last
-    if m2.count():
-        # hàng KHÔNG về nên không có ảnh hàng: bằng chứng = ảnh khung đơn có hành trình "Đã giao" của ĐVVC (chủ shop 01/12)
-        if _tai_bang_chung(m2, bc, page):
-            f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-da-tai.png"); page.screenshot(path=f); anh.append(f)
-        for o2 in m2.locator("textarea").all():
-            if not (o2.input_value() or "").strip():
-                o2.fill(_mo_ta(v)); _cho(page, 400)
-    for chu in ("Gửi", "Xác nhận", "Gửi khiếu nại"):
+    for chu in ("Xác nhận", "Gửi khiếu nại", "Gửi"):
         b = m2.locator("button", has_text=chu) if m2.count() else page.locator("button", has_text=chu)
         if b.count():
             b.last.click(); _cho(page, 3500)
             break
     else:
-        raise Dung("không thấy nút gửi ở bước 2 — kho xem ảnh rồi gửi tay")
+        raise Dung("không thấy nút Xác nhận sau Tiếp tục — kho xem ảnh rồi gửi tay")
     f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-xong.png"); page.screenshot(path=f); anh.append(f)
     return "gui"
 
@@ -426,10 +408,6 @@ def kn_tiktok(page, v, gui, anh):
     if not o.count():
         raise Dung("không thấy ô 'Thêm chi tiết'")
     o.click(); o.fill(_mo_ta(v, 200)); _cho(page, 600)
-    try:   # "Tải bằng chứng lên — cải thiện tỷ lệ thành công" (không bắt buộc): ảnh khung đơn có trạng thái kho vận
-        _tai_bang_chung(d, bc, page)
-    except Dung:
-        pass
     f = os.path.join(ANH_D, f"{v['key'].replace(':', '-')}-form2.png"); page.screenshot(path=f); anh.append(f)
     if not gui:
         d.locator("button", has_text="Hủy").first.click(); _cho(page, 1000)
