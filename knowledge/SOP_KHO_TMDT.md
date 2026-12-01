@@ -75,6 +75,12 @@ Theo `QUY_TRINH_KIEM_HANG_NHAP_KHO.md` (quy trình gốc của shop). Tóm tắt
 2. Hàng về → đếm kiện/bao với shipper (thiếu/rách → lập biên bản 2 bên ký) → chia người kiểm → **kiểm từng SKU con, số thực tế, QC** → so bill.
 3. Nhập Nhanh.vn theo **số kiểm thực tế** (không theo bill), đúng giá nhập phiếu mới, đúng kho.
 4. Tag bot báo hàng về (mẫu, size/SL thực tế, lỗi, kho, lệch bill) → bot ghi **03 · NHẬP KHO**, cộng **02**, chuyển **05** sang "Còn hàng", xuất file cho CSKH.
+   **Bot tự nhập Nhanh (chủ shop chốt 01/12/2026, `tools/nhap_hang.py`):** gõ /hangve có dòng **NCC: tên nhà cung cấp** (như trên
+   Nhanh, VD "Trịnh", "Dang Long", "Hồng Tiến") → bot vào Xuất nhập kho › Thêm mới › Nhập kho: KHO TỔNG - CN QUẬN 2 · loại Nhà cung
+   cấp · NCC khớp đúng 1 tên · SL = thực tế − lỗi · ghi chú "Nhập hàng ngày dd/mm/yyyy" → Lưu, ghi ID phiếu vào 03; đồng bộ Nhanh
+   kế tiếp tự tick "Đã nhập Nhanh". Giá nhập: để giá Nhanh tự điền (giá nhập lần trước) — chưa sửa theo bill.
+   Dừng + báo kho (không Lưu): thiếu NCC / NCC khớp 0 hoặc nhiều nhà cung cấp / SKU không có trên Nhanh hoặc combo / kho PN.
+   Chủ shop: /nhaphang tat (chỉ điền + chụp) · /nhaphang bat (tự Lưu, mặc định).
 5. Lên kệ đúng vị trí; sau khi tồn đã đồng bộ lên sàn mới báo CSKH/ads "đã bán được" (tránh khách đặt khi sàn chưa có tồn hoặc ngược lại).
 
 ## 4. Hằng tuần

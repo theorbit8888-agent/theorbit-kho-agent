@@ -1,0 +1,41 @@
+# BOT TỰ TẠO PHIẾU NHẬP KHO NHANH KHI KHO BÁO HÀNG VỀ (chủ shop chốt 01/12/2026): /hangve → Nhập kho KHO TỔNG Q2 · loại
+# Nhà cung cấp · NCC đúng kho báo · SL = thực tế − lỗi · ghi chú "Nhập hàng ngày …" → Lưu. Sân thử: không mở Nhanh thật.
+nhanh-gia
+la kho
+# 1) NCC khớp đúng 1 nhà cung cấp ("trịnh" → Xưởng Jeans TRỊNH), RIVET-M về 40 thực 38 lỗi 2 → nhập 36 · REDLINE-M 20 → bot Lưu phiếu
+kho: /hangve\
+NCC: Trịnh\
+Kho: Q2\
+SO-A4-RIVET-M 40 38 2\
+TS-H2-REDLINE-M 20 20 0
+xem SP 03 · NHẬP KHO
+# 2) KHÔNG ÁP DỤNG: thiếu NCC → bot không tạo phiếu, báo kho
+kho: /hangve\
+Kho: Q2\
+TS-H2-REDLINE-M 5 5 0
+# 3) NCC khớp 2 nhà cung cấp ("jeans") → dừng, liệt kê, không đoán
+kho: /hangve\
+NCC: jeans\
+Kho: Q2\
+TS-H2-REDLINE-M 5 5 0
+# 4) kho báo Phú Nhuận → bot chỉ nhập Q2, dừng
+kho: /hangve\
+NCC: Remi\
+Kho: PN\
+TS-H2-REDLINE-M 5 5 0
+# 5) bước trên Nhanh hỏng giữa chừng → phiếu CHƯA lưu, kho nhập tay
+nh-loi không thêm được đúng 1 dòng TS-H2-REDLINE-M
+kho: /hangve\
+NCC: Xuân Dương\
+Kho: Q2\
+TS-H2-REDLINE-M 5 5 0
+# 6) chủ shop tắt → bot chỉ điền form xem trước; người thường không tắt được
+kho: /nhaphang tat
+la chu
+kho: /nhaphang tat
+la kho
+kho: /hangve\
+NCC: Hồng Tiến\
+Kho: Q2\
+TS-H2-REDLINE-M 5 5 0
+kho: /nhaphang
