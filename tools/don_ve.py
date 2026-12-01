@@ -558,8 +558,8 @@ def ghi_09(v, send=True):
                 continue
             ma = {NH.chuan_ma(r.get("MVĐ")), str(r.get("MVĐ") or "").lower(), str(r.get("Đơn Nhanh") or "").lower()} - {""}
             if ma & keys:
-                if send:
-                    TG.kho("update", table=TG.sname(TK.HOAN), id=r["_id"], fields={COT_09: gia_tri})
+                if send:   # đơn về đã Lưu + Thành công → dòng 09 xong: ghi HOÀN THÀNH ở cột TRẠNG THÁI (như lượt 13h)
+                    TG.kho("update", table=TG.sname(TK.HOAN), id=r["_id"], fields={COT_09: gia_tri, "TRẠNG THÁI": "HOÀN THÀNH"})
                 out.append(r.get("MVĐ"))
         TG._CACHE.pop(TG.sname(TK.HOAN), None)
     except Exception as e:
