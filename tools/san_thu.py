@@ -52,6 +52,7 @@ HƯỚNG DẪN (mỗi dòng):
   htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
+  nh-loi <lý do>          lần bot tạo phiếu nhập kho (sau /hangve) kế tiếp dừng
   khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
@@ -356,6 +357,34 @@ def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng 
 hoan_tu_dong.LAM = _htd_gia
 hoan_tu_dong.tu_ngay = lambda: "2000-01-01"   # sân thử: dữ liệu giả lùi ngày, bỏ mốc 30/11
 don_ve.CHAY = don_ve.chay   # chạy ngay (không tách tiến trình)
+import nhap_hang  # noqa: E402
+nhap_hang.STATE_F = os.path.join(SAN, "nhap_hang.json")
+nhap_hang.TAT_F = os.path.join(SAN, "nhap_hang_tat")
+NH_LOI = [""]   # nh-loi: lần tạo phiếu nhập kế tiếp dừng
+NCC_NHANH = ["CÔNG TY HỒNG TIẾN (0968694428)", "Xưởng Jeans TRỊNH (0866113115)", "Xưởng Jeans DANG LONG (0964956570)",
+             "KHO ĐỒ LỖI (DANG LONG JEANS) (0123335666)", "KHO ĐỒ LỖI (TRỊ JEANS) (0943419881)", "XUÂN DƯƠNG", "REMI GARMENT"]
+
+
+def _nh_gia(v):   # không mở Nhanh thật: khớp NCC theo danh sách giả, "Lưu" ra số phiếu giả
+    if NH_LOI[0]:
+        loi, NH_LOI[0] = NH_LOI[0], ""
+        return "", loi, []
+    ten_ncc, ly = nhap_hang.khop_ncc(v["ncc"], NCC_NHANH)
+    if not ten_ncc:
+        return "", ly + " → kho gõ lại /hangve với NCC đúng tên trên Nhanh", []
+    v["ncc_nhanh"] = ten_ncc
+    if not v.get("luu_that"):
+        return "", "", []
+    return str(186000 + len(nhap_hang.st_doc())), "", []
+
+
+def _nh_chay(dot):
+    v = nhap_hang.st_doc()[dot]
+    bill, loi, anh = _nh_gia(v)
+    nhap_hang.ket(dot, bill, loi, anh, v)
+
+
+nhap_hang.CHAY = _nh_chay
 import khieu_nai  # noqa: E402
 khieu_nai.STATE_F = os.path.join(SAN, "khieu_nai.json")
 khieu_nai.BAT_F = os.path.join(SAN, "khieu_nai_bat")
@@ -611,6 +640,9 @@ def dong(line):
                        "giao": "" if len(a_) > 4 and a_[4] == "-" else (a_[4] if len(a_) > 4 else "29-11-2026"),
                        "kv": "Đã lấy 28/11/2026" if len(a_) > 4 and a_[4] == "-" else "Đã giao"})
         return print(f"   (sàn {san_}: yêu cầu trả {ma_} còn {gio_} giờ, hàng trả đã giao)")
+    if cmd == "nh-loi":   # nh-loi <lý do> → lần bot tạo phiếu nhập kho kế tiếp dừng
+        NH_LOI[0] = rest.strip() or "không thêm được đúng 1 dòng SKU"
+        return print("   (lần tạo phiếu nhập kế tiếp sẽ dừng: " + NH_LOI[0] + ")")
     if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
         KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
         return print("   (lần khiếu nại kế tiếp sẽ dừng: " + KN_LOI[0] + ")")

@@ -262,6 +262,13 @@ def hangve(m, arg):
     TK._save()
     b = [[{"text": "✅ Đã nhập Nhanh (gõ ID phiếu)", "callback_data": f"kf:nhanh:{dot}"}]]
     mid = tsend(chat, t, b, reply_to=m["message_id"])
+    try:   # chủ shop 01/12/2026: bot tự tạo phiếu nhập kho trên Nhanh (KHO TỔNG Q2 · NCC kho báo · SL = thực tế − lỗi)
+        import nhap_hang
+        x = nhap_hang.tao(dot, ncc, kho, items, set(chua_nh), ids, chat, mid, who)
+        if x:
+            tsend(chat, x, reply_to=mid)
+    except Exception as e:
+        print("kho_flow: bot nhập kho Nhanh lỗi", e, flush=True)
     if tong["loi"] or tong["thieu"]:
         the_xuong(chat, dot, ncc, items, mid, who)
     if van_de:

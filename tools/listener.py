@@ -20,6 +20,7 @@ import ket_noi_nhanh  # noqa: F401  /ketnoinhanh: chủ shop nối Nhanh Open AP
 import hoan_san  # noqa: F401  /hoan → đối chiếu sàn + nút Đã duyệt/Khiếu nại (hs:)
 import tru_ton  # noqa: F401  trừ tồn Nhanh hàng hoàn xấu (nút tt:), /tonghoploi
 import chuyen_kho  # noqa: F401  nhận hàng chuyển kho Q2→PN (nút kc:)
+import nhap_hang  # noqa: F401  /nhaphang: bot tự tạo phiếu nhập kho Nhanh khi /hangve
 import khieu_nai  # noqa: F401  /khieunai /dangnhapsan + nút kn: khiếu nại đơn trả chưa về kho
 import don_ve  # noqa: F401  /dondoi_ve + nút ticket: bot tạo đơn về đổi trên Nhanh (nút dv:)
 import cua_hang  # noqa: F401  CS + cửa hàng: /moca /chi /ketca /bill /goi /note /hoatoc /chotca  việc thủ kho: /hangve /chotdi /chothoan /kiemkho /kho (đăng ký vào ticket)
