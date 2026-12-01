@@ -7,7 +7,8 @@ nhanh-hoan SPXVN2002 74
 nhanh-hoan TT1002 74
 nhanh-hoan TT1004 74
 nhanh-hoan TT1003 74
-# kho quét 4 kiện: 2 nguyên vẹn (Shopee SPXVN2001, TikTok TT1002), 1 bẩn (SPXVN2002), 1 nguyên vẹn nhưng sẽ lỗi khi nhập (TT1004)
+# kho quét: 2 nguyên vẹn (Shopee SPXVN2001, TikTok TT1002), 1 LỖI (SPXVN2002: nhập hoàn + xuất khác, ghi chú MVĐ),
+# 1 nguyên vẹn nhưng sẽ dừng khi nhập (TT1004), 1 tráo (TT1003)
 kho: /hoan SPXVN2001
 bam 1
 kho: /hoan SPXVN2002
@@ -35,3 +36,5 @@ hoan13h
 # /dondoi_ve với đơn kho đã ghi CHỜ XỬ LÝ → chặn
 tt-09 TT1004 CHỜ XỬ LÝ
 kho: /dondoi_ve TT1004 SO-A4-RIVET-L
+# sổ 11 có dòng Hoàn lỗi (xuất khác) — tru_ton không trừ lần 2
+xem SP 11 · HÀNG KHÔNG BÁN

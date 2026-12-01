@@ -334,6 +334,11 @@ def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng 
             else:
                 out[ma] = ("ok", ", ".join(f"{s}×{n}" for s, n in d["mon"].items()), bb)
                 nhanh_phieutra(ma)   # Nhanh có phiếu nhập trả sau khi nhập hoàn
+                if d.get("xuat"):   # hàng lỗi: xuất khác (giả), ghi sổ như thật
+                    bill = "XK-THU-" + str(int(time.time()) % 10000)
+                    hoan_tu_dong.ghi_tru_ton(d, bill, k)
+                    mvd = ", ".join(d.get("mvd_loi") or [])
+                    out[ma] = ("ok", f"LỖI · nhập hoàn {out[ma][1]} + xuất khác phiếu {bill} (ghi chú {mvd})", bb)
     return out
 
 

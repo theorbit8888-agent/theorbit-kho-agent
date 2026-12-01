@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11/2026): kiện hoàn kho nhận HÔM QUA (bảng 09) mà Nhanh chưa nhập →
-bot tự nhập hoàn kho trên Nhanh. Kiện lỗi/bẩn/thiếu → để nguyên, KHÔNG nhập (giữ khiếu nại HHV).
+bot tự nhập hoàn kho trên Nhanh. Kiện thiếu → để nguyên, KHÔNG nhập (giữ khiếu nại HHV).
+Kiện LỖI (Không nguyên vẹn, chủ shop 01/12) → nhập hoàn như thường rồi Xuất nhập kho › Xuất kho loại "Khác" đúng món lỗi,
+ghi chú = MVĐ kiện lỗi (ghi sổ tru_ton để tru_ton.py không trừ lần 2).
 Kiện BỊ TRÁO (video chủ shop 30/11 16:41) → nhập SL MẤT (không cộng tồn) + đền bù "Chưa khiếu nại" → Nhanh tạo đơn
 "<mã sàn>L" → Đổi trạng thái Thành công; CSKH khiếu nại sàn. Làm xong ghi cột TRẠNG THÁI = HOÀN THÀNH.
 
@@ -101,7 +103,8 @@ def phan_loai(ngay=None):
             kq["da"].append((mvd, f"kho ghi {NHH.tt_tay(r)}"))
             continue
         trao = "tráo" in str(r.get("Tình trạng") or "").lower()   # video 30/11: tráo → nhập SL MẤT, không cộng tồn
-        if not trao and ("Nguyên vẹn" not in str(r.get("Tình trạng") or "") or NHH._xau(r)):
+        loi = "không nguyên" in str(r.get("Tình trạng") or "").lower()   # chủ shop 01/12: lỗi → nhập như thường + XUẤT KHÁC
+        if not trao and not loi and ("Nguyên vẹn" not in str(r.get("Tình trạng") or "") or NHH._xau(r)):
             kq["xau"].append((mvd, r.get("Tình trạng") or "chưa ghi tình trạng"))
             continue
         if not trao:
@@ -140,6 +143,10 @@ def phan_loai(ngay=None):
         for s, n, ten in mon:
             d["mon"][s] = d["mon"].get(s, 0) + n
             d["ten"][s] = ten
+            if loi:   # món lỗi: sau khi nhập hoàn → phiếu XUẤT KHÁC, ghi chú MVĐ kiện lỗi
+                x = d.setdefault("xuat", {})
+                x[s] = x.get(s, 0) + n
+                d.setdefault("mvd_loi", []).append(str(mvd))
     for k in SAN:   # nhiều kiện cùng đơn mà tổng vượt SL xuất → không chắc
         for ma, d in list(kq["san"][k].items()):
             co = {_sku(p.get("ma")): int(p.get("sl") or 1) for p in d["o"].get("sp") or []}
@@ -250,6 +257,61 @@ def nhap_1(page, ma, d, log):
     return ", ".join(f"{s}×{n}" for s, n in d["mon"].items())
 
 
+def xuat_khac(page, xuat, ghi_chu, log):
+    """Kho hàng › Xuất nhập kho › Thêm mới › Xuất kho (nhanh.vn/inventory/bill/export2, dò 01/12/2026):
+    Kho = KHO TỔNG Q2, Loại xuất hàng = "Khác", gõ SKU + Enter (thêm dòng SL 1) → sửa SL, Ghi chú = MVĐ kiện lỗi → Lưu.
+    → ID phiếu xuất."""
+    page.goto(f"https://nhanh.vn/inventory/bill/export2?businessId={NH.BIZ}", wait_until="domcontentloaded"); _cho(page, 3500)
+    fk = page.locator("input.fakeInput:visible")
+    fk.nth(0).click(); _cho(page, 800)
+    page.locator(".dropOptions:visible .item", has_text=KHO_TEN).first.click(); _cho(page, 700)
+    fk.nth(1).click(); _cho(page, 800)
+    page.locator(".dropOptions:visible .item").filter(has_text=re.compile(r"^\s*Khác\s*$")).first.click(); _cho(page, 700)
+    if (fk.nth(0).input_value() or "").strip() != KHO_TEN or (fk.nth(1).input_value() or "").strip() != "Khác":
+        raise Dung("phiếu xuất: chưa chọn được Kho TỔNG Q2 / Loại \"Khác\"")
+    tim = page.locator("input[placeholder='(F3) Tìm sản phẩm']").first
+    bang = page.locator("table", has_text="Thành tiền").first
+    for sku, n in xuat.items():
+        tim.click(); tim.fill(sku); tim.press("Enter"); _cho(page, 2000)
+        dong = bang.locator("tbody tr", has_text=sku)
+        if dong.count() != 1:
+            raise Dung(f"phiếu xuất: không thêm được đúng 1 dòng {sku}")
+        if n != 1:
+            o_sl = [i for i in dong.first.locator("input").all() if (i.input_value() or "").strip() == "1"]
+            if len(o_sl) != 1:
+                raise Dung(f"phiếu xuất: không thấy ô SL của {sku}")
+            o_sl[0].click(click_count=3); page.keyboard.type(str(n), delay=60); page.keyboard.press("Tab"); _cho(page, 600)
+    if bang.locator("tbody tr", has_text=re.compile("|".join(map(re.escape, xuat)))).count() != len(xuat):
+        raise Dung("phiếu xuất: số dòng sản phẩm không khớp")
+    page.locator("textarea[placeholder='Ghi chú']").first.fill(ghi_chu[:250])
+    page.locator("button.btn-success", has_text="Lưu").first.click()
+    for _ in range(20):
+        _cho(page, 1000)
+        if "export2" not in page.url:
+            break
+    else:
+        raise Dung("phiếu xuất: bấm Lưu nhưng Nhanh chưa chuyển trang (phiếu CHƯA lưu)")
+    m = re.search(r"[?&]id=(\d+)", page.url)
+    bill = m.group(1) if m else "?"
+    log(f"✓ xuất khác {bill}: " + ", ".join(f"{k}×{v}" for k, v in xuat.items()))
+    return bill
+
+
+def ghi_tru_ton(d, bill, k):
+    """Phiếu xuất khác đã làm → sổ tru_ton (để tru_ton.py KHÔNG trừ lần 2) + sổ 11 · HÀNG KHÔNG BÁN."""
+    try:
+        import tru_ton as TT
+        st = TT.st_doc()
+        for r in d["rows"]:
+            if "không nguyên" in str(r.get("Tình trạng") or "").lower():
+                st[r["_id"]] = {"kq": "da_tru", "bill": bill, "luc": now().strftime("%Y-%m-%d %H:%M"), "boi": "hoan_tu_dong 13h"}
+        TT.st_ghi(st)
+        TT.ghi_so([TT.dong_so("Hoàn lỗi", s_, q, "205577", ", ".join(d.get("mvd_loi") or []), bill, "Bot kho 13h",
+                              "nhập hoàn + xuất khác") for s_, q in d["xuat"].items()])
+    except Exception as e:
+        print("hoan_tu_dong: ghi sổ trừ tồn lỗi", e, flush=True)
+
+
 KENH_URL = {"tiktok": ("tiktok", 48), "shopee": ("shopee", 42)}
 
 
@@ -333,6 +395,22 @@ def lam(kq, log):
                     mo_ta = nhap_1(page, ma, d, log)
                     if d.get("trao"):
                         mo_ta = f"TRÁO · SL mất {mo_ta} · Chưa khiếu nại · đơn {ma}L " + (don_l_thanh_cong(page, k, ma, log) or "") + " Thành công"
+                    if d.get("xuat"):   # hàng LỖI: đã nhập hoàn → xuất khác ngay (ghi chú MVĐ kiện lỗi)
+                        mvd = ", ".join(d.get("mvd_loi") or [])
+                        try:
+                            bill = xuat_khac(page, d["xuat"], f"{mvd} - hàng hoàn LỖI · đơn {ma} · bot 13h", log)
+                            ghi_tru_ton(d, bill, k)
+                            mo_ta = f"LỖI · nhập hoàn {mo_ta} + xuất khác phiếu {bill} (ghi chú {mvd})"
+                        except Exception as e:
+                            out[ma] = ("loi", f"ĐÃ nhập hoàn nhưng CHƯA xuất khác món lỗi ({e}) → kho xuất khác tay, ghi chú {mvd}", bb)
+                            try:
+                                page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)
+                                bien_ban(page, k, log)
+                            except Exception:
+                                pass
+                            continue
+                        page.goto(url, wait_until="domcontentloaded"); _cho(page, 3000)   # về lại trang nhập hoàn
+                        bien_ban(page, k, log)
                     out[ma] = ("ok", mo_ta, bb)
                 except Exception as e:
                     out[ma] = ("loi", str(e)[:200], bb)
@@ -400,7 +478,7 @@ def chay(send=False, ngay=None):
                     for r in d["rows"]:
                         try:
                             TG.kho("update", table=TG.sname(TK.HOAN), id=r["_id"],
-                                   fields={COT: f"✅ {now():%d/%m %H:%M} · bot {'nhập TRÁO (SL mất)' if d.get('trao') else 'nhập hoàn kho'} 13h · {ket[ma][2]}",
+                                   fields={COT: f"✅ {now():%d/%m %H:%M} · bot {'nhập TRÁO (SL mất)' if d.get('trao') else ('nhập hoàn + xuất khác (LỖI)' if d.get('xuat') else 'nhập hoàn kho')} 13h · {ket[ma][2]}",
                                            COT_TT: "HOÀN THÀNH"})
                         except Exception as e:
                             print("hoan_tu_dong: ghi 09 lỗi", e)
@@ -408,6 +486,7 @@ def chay(send=False, ngay=None):
     # báo nhóm Kho
     import khung as KH
     la_trao = {ma for k in kq["san"] for ma, d in kq["san"][k].items() if d.get("trao")}
+    la_loi = {ma for k in kq["san"] for ma, d in kq["san"][k].items() if d.get("xuat")}
     for ma in la_trao:
         if ket.get(ma, ("",))[0] == "se":
             ket[ma] = ("se", "TRÁO · SL mất " + ket[ma][1] + " · Chưa khiếu nại · đơn …L → Thành công", "")
@@ -422,18 +501,20 @@ def chay(send=False, ngay=None):
     if [x for x in doi if x[0] == "doi"]:
         L += ["", "<b>Đơn đổi hàng:</b>"] + [f"• {esc(m)} · {esc(l)}" for t, m, l in doi if t == "doi"]
     if kq["xau"]:
-        L += ["", f"<b>Để nguyên, KHÔNG nhập ({len(kq['xau'])} kiện lỗi/bẩn/thiếu):</b>"] + \
+        L += ["", f"<b>Để nguyên, KHÔNG nhập ({len(kq['xau'])} kiện):</b>"] + \
              [f"• {esc(m)} · {esc(l)}" for m, l in kq["xau"][:30]]
     if loi:
         L += ["", f"<b>⚠️ Kho làm tay ({len(loi)}):</b>"] + [f"• {esc(m)} · {esc(v[1])}" for m, v in loi[:30]]
     if not (ok or kq["xau"] or loi or doi):
         print(f"hoan_tu_dong: không có kiện nào ngày {ngay_} cần nhập"); return
     t = KH.the(f"Nhập hoàn kho tự động · kiện ngày {ngay_}", None,
-               f"{len([1 for m, _ in ok if m not in la_trao])} đơn nguyên vẹn {'đã' if send else 'sẽ'} nhập hoàn"
+               f"{len([1 for m, _ in ok if m not in la_trao | la_loi])} đơn nguyên vẹn {'đã' if send else 'sẽ'} nhập hoàn"
+               + (f", {len([1 for m, _ in ok if m in la_loi])} đơn lỗi {'đã' if send else 'sẽ'} nhập hoàn + xuất khác" if la_loi else "")
                + (f", {len([1 for m, _ in ok if m in la_trao])} đơn tráo {'đã' if send else 'sẽ'} ghi SL mất" if la_trao else "")
                + " trên Nhanh"
                + (f", {len(loi)} cần kho làm tay" if loi else ""),
-               (["Kiện lỗi/bẩn/thiếu: để nguyên, khiếu nại theo ticket HHV"]
+               (["Kiện thiếu: để nguyên, khiếu nại theo ticket HHV"]
+                + (["Kiện LỖI: bot đã nhập hoàn rồi xuất khác món lỗi (ghi chú MVĐ)"] if la_loi else [])
                 + (["Kiện TRÁO: bot đã ghi SL mất trên Nhanh — CSKH khiếu nại trên sàn"] if la_trao else [])
                 + (["Mục ⚠️: nhập tay theo SOP mục A"] if loi else [])),
                "Bot / Kho", icon="📥", them=L)
