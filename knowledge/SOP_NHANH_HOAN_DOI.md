@@ -139,3 +139,7 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
 
 ## ❓ Còn cần chủ shop xác nhận
 - Cột trạng thái tay ở bảng 09 (MỚI / CHỜ XỬ LÝ / HOÀN THÀNH): giữ song song hay bỏ, dùng cột bot "Nhập hoàn Nhanh"?
+
+### Kiện nguyên vẹn nhưng SAI SẢN PHẨM / SAI SIZE (chủ shop chốt 01/12/2026)
+- Món trong kiện không có trong đơn (VD đơn OFFSCRIT-L, kiện về OFFSCRIT-XL — dòng 304, đơn 261127DNCGKJR2) → **bot không nhập hoàn, không tạo đơn về**, để nguyên cho **kho tự xử lý**; bot báo nhóm Kho trong mục "Kho làm tay" (ghi rõ món kiện có / món đơn gồm).
+- Khác với kiện kho đã ghi "bị tráo" ở bảng 09 (bot làm SL mất + Chưa khiếu nại) và đơn đổi -001 (bot tạo đơn về đổi).

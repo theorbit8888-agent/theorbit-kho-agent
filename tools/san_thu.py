@@ -46,6 +46,7 @@ HƯỚNG DẪN (mỗi dòng):
   nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU]   giả Nhanh: đơn MVĐ_ĐI là đơn đi đổi (nhãn Đơn đi_Đổi, ghi chú "<mã gốc>-Đổi hàng")
   nhanh-donve MÃ_GỐC      giả Nhanh đã có đơn về (Khách trả lại hàng) của đơn gốc
   hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn kho kiện NGUYÊN VẸN hôm qua (giả Nhanh); hoan13h-xem = chỉ in
+  sp-09 MVĐ <text>        giả kho sửa cột "Sản phẩm" dòng 09 (VD kiện về sai size: "Áo (SO-A4-RIVET-XL) x1")
   tt-09 MVĐ HOÀN THÀNH    giả kho tự ghi cột trạng thái (HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập Nhanh → bot không đụng)
   htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
@@ -523,6 +524,17 @@ def dong(line):
         return hoan_tu_dong.chay(True, rest.strip() or None)
     if cmd == "hoan13h-xem":
         return hoan_tu_dong.chay(False, rest.strip() or None)
+    if cmd == "sp-09":   # sp-09 MVĐ <text> → giả kho sửa cột Sản phẩm (món thực có trong kiện)
+        m_, _, v_ = rest.strip().partition(" ")
+        db = json.load(open(DB))
+        for t, rs in db["tables"].items():
+            if "HOÀN NHẬN" in t:
+                for r in rs["rows"]:
+                    if r.get("MVĐ") == m_:
+                        r["Sản phẩm"] = v_
+        json.dump(db, open(DB, "w"), ensure_ascii=False)
+        TG._CACHE.clear()
+        return print(f"   (bảng 09: {m_} Sản phẩm = {v_})")
     if cmd == "tt-09":   # tt-09 MVĐ HOÀN THÀNH|CHỜ XỬ LÝ → giả kho tự ghi cột trạng thái (KHÔNG tiêu đề, như cột N sheet thật)
         m_, _, v_ = rest.strip().partition(" ")
         db = json.load(open(DB))

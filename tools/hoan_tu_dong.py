@@ -132,7 +132,9 @@ def phan_loai(ngay=None):
         co = {_sku(p.get("ma")): int(p.get("sl") or 1) for p in o.get("sp") or []}
         sai = [s for s, n, _ in mon if s not in co]
         if sai:
-            kq["tay"].append((mvd, "món kiện không có trong đơn: " + ", ".join(sai)))
+            # chủ shop chốt 01/12/2026: kiện nguyên vẹn nhưng SAI SẢN PHẨM / SAI SIZE so với đơn → bot KHÔNG nhập, kho tự xử lý
+            kq["tay"].append((mvd, f"đơn {o.get('ma_san') or o['id']}: nguyên vẹn nhưng SAI MÓN/SIZE — kiện có "
+                                   f"{', '.join(sai)}, đơn gồm {', '.join(co) or '?'} → bot không nhập, kho tự xử lý"))
             continue
         d = kq["san"][o["kenh"]].setdefault(o["ma_san"], {"o": o, "rows": [], "mon": {}, "ten": {}, "trao": trao})
         if d["trao"] != trao:
