@@ -474,6 +474,10 @@ def chay(send=False, ngay=None):
     doi = doi_hang(kq, send) if kq["doi"] else []
     # ghi bảng 09
     if send:
+        try:   # bổ sung cột còn thiếu ở sheet thật (VD "Đơn về Nhanh") trước khi ghi — setup chỉ THÊM cột, không xoá/sửa
+            TK.setup()
+        except Exception as e:
+            print("hoan_tu_dong: bổ sung cột 09 lỗi", e, flush=True)
         for k in kq["san"]:
             for ma, d in kq["san"][k].items():
                 if ket.get(ma, ("",))[0] == "ok":

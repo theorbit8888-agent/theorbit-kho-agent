@@ -551,6 +551,8 @@ def ghi_09(v, send=True):
     gia_tri = f"{v.get('id_ve') or '?'} · bot {v['id']} · {now():%d/%m %H:%M} · từ đơn {v['id_goc']} · {v['sku']}×{v['sl']}"
     out = []
     try:
+        if send:
+            TK.setup()   # sheet thật chưa có cột "Đơn về Nhanh" → thêm (chỉ thêm cột, không đụng dữ liệu)
         for r in TG.rows(TK.HOAN, fresh=True):
             if r.get(COT_09):
                 continue
