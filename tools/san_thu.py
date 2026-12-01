@@ -50,6 +50,9 @@ HƯỚNG DẪN (mỗi dòng):
   tt-09 MVĐ HOÀN THÀNH    giả kho tự ghi cột trạng thái (HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập Nhanh → bot không đụng)
   htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
   htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
+  kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
+  kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
+  khieunai                lượt đọc sàn 9h/12h/15h/18h: kiện chưa về kho → hỏi kho → khiếu nại
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
   dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
@@ -353,6 +356,27 @@ def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng 
 hoan_tu_dong.LAM = _htd_gia
 hoan_tu_dong.tu_ngay = lambda: "2000-01-01"   # sân thử: dữ liệu giả lùi ngày, bỏ mốc 30/11
 don_ve.CHAY = don_ve.chay   # chạy ngay (không tách tiến trình)
+import khieu_nai  # noqa: E402
+khieu_nai.STATE_F = os.path.join(SAN, "khieu_nai.json")
+khieu_nai.BAT_F = os.path.join(SAN, "khieu_nai_bat")
+KN_SAN = []        # kn-san: yêu cầu trả hàng giả trên sàn
+KN_LOI = [""]      # kn-loi: lần mở form kế tiếp dừng
+
+
+def _kn_doc():   # không mở Shopee/TikTok thật
+    return [dict(x) for x in KN_SAN], {}
+
+
+def _kn_chay(k):   # không bấm sàn thật
+    v = khieu_nai.st_doc()[k]
+    if KN_LOI[0]:
+        loi, KN_LOI[0] = KN_LOI[0], ""
+        return khieu_nai.ket(k, "", loi, [])
+    khieu_nai.ket(k, "gui" if v.get("gui_that") else "xem", "", [])
+
+
+khieu_nai.DOC = _kn_doc
+khieu_nai.CHAY = _kn_chay
 TK.init(dict(ENV), start_worker=False)
 TG.S["root"] = SAN
 
@@ -577,6 +601,21 @@ def dong(line):
         else:
             open(don_ve.BAT_F, "w").write("san thu\n")
         return print("   (đơn về đổi: " + ("LƯU THẬT" if don_ve.bat() else "xem trước") + ")")
+    if cmd == "kn-san":   # kn-san shopee|tiktok MÃ_ĐƠN MVĐ_TRẢ GIỜ_CÒN [NGÀY_GIAO] → yêu cầu trả hàng giả trên sàn
+        a_ = rest.split()
+        san_, ma_, mvd_, gio_ = a_[0], a_[1], (a_[2] if a_[2] != "-" else ""), float(a_[3])
+        KN_SAN[:] = [x for x in KN_SAN if x["ma"] != ma_]
+        KN_SAN.append({"san": san_, "ma": ma_, "rq": ("RQ" + ma_) if san_ == "shopee" else ma_, "mvd": mvd_, "ten": "Áo giả",
+                       "tt": "Chờ bạn xác nhận hàng trả về" if san_ == "shopee" else "Yêu cầu hoàn tiền đã hoàn tất",
+                       "han": f"{gio_}giờ", "gio": gio_, "giao": a_[4] if len(a_) > 4 else "29-11-2026", "nut": True})
+        return print(f"   (sàn {san_}: yêu cầu trả {ma_} còn {gio_} giờ, hàng trả đã giao)")
+    if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
+        KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
+        return print("   (lần khiếu nại kế tiếp sẽ dừng: " + KN_LOI[0] + ")")
+    if cmd == "khieunai":   # như lịch 9h/12h/15h/18h
+        for l_ in khieu_nai.quet(True):
+            print("   khieu_nai:", l_)
+        return
     if cmd == "dv-loi":   # dv-loi <lý do> → lần bot chạy Nhanh kế tiếp (giả) dừng giữa chừng
         DV_LOI[0] = rest.strip() or "không thấy ô Nhãn"
         return print("   (lần chạy kế tiếp sẽ dừng: " + DV_LOI[0] + ")")

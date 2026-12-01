@@ -44,6 +44,7 @@ MO_TA = {
     "/suco": "Sự cố giao hàng",
     "/hoan": "Kiện hoàn về kho: /hoan MVĐ (hoặc chụp tem)",
     "/dondoi_ve": "Bot tạo đơn về đổi trên Nhanh: /dondoi_ve mã-đơn-gốc SKU-khách-trả",
+    "/khieunai": "Đơn trả Shopee/TikTok sắp hết hạn mà kiện chưa về kho (bot hỏi kho → khiếu nại sàn)",
     "/xem": "Xem ticket: /xem mã-đơn | MVĐ | ID",
     "/dangdo": "Ticket đang dở",
     # cửa hàng
@@ -72,13 +73,13 @@ NHA = {
     "/hoan": ("CHAT_ID", "TICKET_CHAT_ID"), "/xem": ("CHAT_ID", "TICKET_CHAT_ID", "rieng"),
     "/dangdo": ("TICKET_CHAT_ID",), "/huy": ("rieng",), "/day": ("rieng",), "/dangday": ("rieng",),
 }
-AN = {"/ticket", "/start", "/dangnhapnhanh"}   # bí danh / lệnh hệ thống / chỉ chủ shop dùng 1 lần → không đưa vào menu
+AN = {"/ticket", "/start", "/dangnhapnhanh", "/dangnhapsan"}   # bí danh / lệnh hệ thống / chỉ chủ shop dùng 1 lần → không đưa vào menu
 
 
 def _nap():
     """Nạp mọi module đăng ký lệnh (như listener) rồi trả registry của ticket.py."""
     import ticket as TK
-    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot", "don_ve"):
+    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot", "don_ve", "khieu_nai"):
         try:
             __import__(m)
         except Exception as e:

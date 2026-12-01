@@ -1,0 +1,39 @@
+# KHIẾU NẠI ĐƠN TRẢ CHƯA VỀ KHO (chủ shop chốt 01/12/2026): yêu cầu trả hàng Shopee/TikTok còn ≤1 ngày, sàn báo hàng trả
+# đã giao mà bảng 09 chưa có → hỏi kho (Có hàng / Chưa nhận) → Chưa nhận thì bot khiếu nại. Sân thử: không mở sàn thật.
+# ("bam N" = bấm nút N của thẻ MỚI NHẤT)
+nhanh-don
+la kho
+# KHÔNG hỏi: kho đã quét kiện SPXVN2001 (có ở bảng 09)
+nhanh-hoan SPXVN2001 74
+kho: /hoan SPXVN2001
+bam 1
+kn-san shopee 589005 SPXVN2001 5
+# KHÔNG hỏi: còn 30 giờ (chưa tới hạn 1 ngày)
+kn-san shopee 261128ZZZZZZZZ SPXVN0600000000B 30
+# 1) Shopee còn 20 giờ, bảng 09 chưa có → thẻ hỏi kho; kho bấm "Có hàng" → không khiếu nại, nhắc quét /hoan
+kn-san shopee 261127C04YK2FH SPXVN06015510115B 20
+khieunai
+bam 1
+# 2) Shopee còn 2 giờ → thẻ hỏi kho; kho bấm "Chưa nhận" → XEM TRƯỚC: bot điền form, chưa gửi
+kn-san shopee 261126AC0RQ5EX SPXVN06709643599B 2
+khieunai
+bam 2
+# 3) TikTok đã giao, còn 3 giờ → thẻ; lượt sau còn 1,5 giờ mà kho chưa bấm → nhắc 1 lần, lượt sau nữa không nhắc lại
+kn-san tiktok 587217423655077083 - 3 01/12/2026
+khieunai
+kn-san tiktok 587217423655077083 - 1.5 01/12/2026
+khieunai
+khieunai
+# 4) TikTok: kho bấm Chưa nhận nhưng TikTok chưa mở kháng nghị → bot báo gửi tay
+kn-loi TikTok chưa mở kháng nghị cho đơn này (chỉ cho khi kiện trả đã giao hoặc 5 ngày chưa giao)
+bam 2
+# 5) người thường không bật gửi thật; chủ shop bật được
+kho: /khieunai bat
+la chu
+kho: /khieunai bat
+la kho
+# 6) đã BẬT → kiện mới, kho bấm Chưa nhận → bot GỬI khiếu nại thật
+kn-san shopee 261129YYYYYYYY SPXVN0611111111B 6
+khieunai
+bam 2
+kho: /khieunai

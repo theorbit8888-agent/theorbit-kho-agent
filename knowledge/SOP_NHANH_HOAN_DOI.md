@@ -143,3 +143,14 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
 ### Kiện nguyên vẹn nhưng SAI SẢN PHẨM / SAI SIZE (chủ shop chốt 01/12/2026)
 - Món trong kiện không có trong đơn (VD đơn OFFSCRIT-L, kiện về OFFSCRIT-XL — dòng 304, đơn 261127DNCGKJR2) → **bot không nhập hoàn, không tạo đơn về**, để nguyên cho **kho tự xử lý**; bot báo nhóm Kho trong mục "Kho làm tay" (ghi rõ món kiện có / món đơn gồm).
 - Khác với kiện kho đã ghi "bị tráo" ở bảng 09 (bot làm SL mất + Chưa khiếu nại) và đơn đổi -001 (bot tạo đơn về đổi).
+
+### Khiếu nại đơn trả CHƯA VỀ KHO (chủ shop chốt 01/12/2026 — tools/khieu_nai.py, lệnh /khieunai)
+- 9h10, 12h10, 15h10, 18h10 bot đọc trả hàng Shopee (bộ lọc "Hết hạn trong 1 ngày") + TikTok (tab Đang chờ bạn), lấy yêu cầu
+  **còn ≤ 1 ngày** mà sàn/ĐVVC báo **hàng trả đã giao cho shop** nhưng **bảng 09 chưa có kiện** (theo MVĐ trả hoặc mã đơn).
+- Bot báo nhóm Kho, mỗi kiện 2 nút: **✅ Có hàng** (kho quét /hoan, không khiếu nại) · **❌ Chưa nhận** (bot khiếu nại sàn).
+  Còn ≤ 2 giờ mà kho chưa bấm → nhắc 1 lần. Bot KHÔNG tự khiếu nại khi kho chưa bấm (01/12: 3 kiện SPX báo giao 29–30/11,
+  bảng 09 chưa có, kho kiểm lại thì CÓ hàng).
+- Shopee: nút "Khiếu Nại" → lý do **"Chưa nhận được hàng trả về"** + mô tả (MVĐ trả, ngày ĐVVC báo giao). TikTok: "Kháng nghị"
+  chỉ mở khi kiện trả đã giao hoặc 5 ngày chưa giao; form TikTok bot chưa học → bot chụp ảnh, kho/CSKH gửi tay.
+- Mặc định **xem trước**: bot điền form, chụp gửi nhóm rồi bấm Hủy. Chủ shop gõ **/khieunai bat** để gửi thật, **/khieunai tat** để tắt.
+- Chrome của bot phải đăng nhập Shopee + TikTok Seller Center: chủ shop gõ **/dangnhapsan** (1 lần, có OTP thì nhập).
