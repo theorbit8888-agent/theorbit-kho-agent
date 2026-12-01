@@ -151,6 +151,9 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
   Kho bấm ngay trong ngày (hạn ghi trên thẻ). Bot KHÔNG tự khiếu nại khi kho chưa bấm (01/12: 3 kiện SPX báo giao 29–30/11,
   bảng 09 chưa có, kho kiểm lại thì CÓ hàng).
 - Shopee: nút "Khiếu Nại" → lý do **"Chưa nhận được hàng trả về"** + mô tả (MVĐ trả, ngày ĐVVC báo giao).
+- **Bằng chứng** (hàng KHÔNG về nên không có ảnh hàng — chủ shop 01/12): bot chụp khung đơn trên trang sàn có mã đơn + hành trình
+  hàng trả ("Đã giao hàng ngày …" / "Trạng thái kho vận trả hàng") do sàn/ĐVVC ghi. Shopee bước 2 có ô tải tệp → bot tải ảnh này
+  rồi gửi (không dừng). TikTok: tải luôn ảnh này (không bắt buộc, tăng tỷ lệ thành công). Chỉ dừng nếu sàn chỉ nhận video.
 - TikTok: nút "Kháng nghị" → lý do **"Tôi không nhận được kiện hàng hoàn trả"** + "Thêm chi tiết" (≤200 ký tự) → Gửi; tải bằng
   chứng không bắt buộc. TikTok chỉ mở form khi kiện trả đã giao hoặc 5 ngày chưa giao — chưa mở thì bot báo CSKH gửi tay sau.
 - Mặc định **xem trước**: bot điền form, chụp gửi nhóm rồi bấm Hủy. Chủ shop gõ **/khieunai bat** để gửi thật, **/khieunai tat** để tắt.
