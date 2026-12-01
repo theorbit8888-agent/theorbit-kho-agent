@@ -20,6 +20,11 @@ bam 1
 # kiện TRÁO (TT1003): 13h bot nhập SL mất + Chưa khiếu nại → đơn …L Thành công, ghi HOÀN THÀNH
 kho: /hoan TT1003
 bam 3
+# kiện NGUYÊN VẸN nhưng SAI SIZE (chủ shop chốt 01/12: để kho tự xử lý, bot báo nhóm Kho) — đơn RIVET-L, kiện về RIVET-XL
+nhanh-hoan SPXVN2003 74
+kho: /hoan SPXVN2003
+bam 1
+sp-09 SPXVN2003 ORBIT RIVET WASHED SHORTS - XL (SO-A4-RIVET-XL) x1
 # hôm nay: 13h chưa đụng (chỉ kiện HÔM QUA)
 hoan13h-xem
 # qua ngày hôm sau 13h
