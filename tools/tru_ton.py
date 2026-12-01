@@ -89,6 +89,12 @@ def can_tru():
         n = nguon(r)
         if not n or str(r.get("Ngày") or "")[:10] < TU_NGAY or r["_id"] in st:
             continue
+        try:   # kho ghi TRẠNG THÁI HOÀN THÀNH / CHỜ XỬ LÝ, hoặc bot 13h đã nhập hoàn + xuất khác → không trừ lần 2
+            import nhap_hoan as NHH
+            if NHH.tt_tay(r) or "xuất khác" in str(r.get("Nhập hoàn Nhanh") or "").lower():
+                continue
+        except Exception:
+            pass
         x = tim(r, nt, dons)
         if x:
             out.append((r, n) + x)

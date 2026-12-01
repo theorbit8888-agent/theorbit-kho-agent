@@ -44,6 +44,9 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
   Thêm mới › Xuất kho** (`inventory/bill/export2`): Kho TỔNG Q2, **Loại xuất hàng = "Khác"**, gõ SKU + Enter (thêm dòng, SL 1 → sửa SL),
   **Ghi chú = mã vận đơn kiện lỗi** (VD "854173451565 - hàng hoàn LỖI · đơn … · bot 13h") → **Lưu**. Ghi sổ 11 + sổ tru_ton (không trừ 2 lần).
   Nhập được mà xuất khác lỗi → báo "⚠️ ĐÃ nhập hoàn nhưng CHƯA xuất khác" để kho xuất tay.
+- Thử thật 01/12/2026 (làm tay đúng các bước bot) dòng **318** (tem 854173451565, TikTok 587296280028219195, TENEBRA-L, khách đã giặt):
+  biên bản **3889** 01/12 JT → đơn hoàn **895578767** (tồn 78 → 79) → **Hóa đơn Xuất Khác #184617** ghi chú
+  "854173451565 - hàng hoàn LỖI…" (tồn 79 → 78). tru_ton.py bỏ qua dòng có TRẠNG THÁI / đã "xuất khác" (không trừ lần 2).
 - Kiện **thiếu**: **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
 - Kiện **BỊ TRÁO** (chủ shop chốt 30/11 sau video): bot nhập **SL mất** (không cộng tồn) + đền bù **"Chưa khiếu nại"** → đơn **…L** → **Thành công**; CSKH khiếu nại sàn.
 - Làm xong (nguyên vẹn hay tráo) bot ghi cột **TRẠNG THÁI = HOÀN THÀNH**.

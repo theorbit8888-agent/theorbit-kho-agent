@@ -258,7 +258,8 @@ def nhap_1(page, ma, d, log):
 
 
 def xuat_khac(page, xuat, ghi_chu, log):
-    """Kho hàng › Xuất nhập kho › Thêm mới › Xuất kho (nhanh.vn/inventory/bill/export2, dò 01/12/2026):
+    """Kho hàng › Xuất nhập kho › Thêm mới › Xuất kho (nhanh.vn/inventory/bill/export2; thử thật 01/12/2026: phiếu
+    "Hóa đơn Xuất Khác #184617", dòng 318 TENEBRA-L, tồn 79 → 78; Lưu xong Nhanh chuyển inventory/bill/detail?id=…):
     Kho = KHO TỔNG Q2, Loại xuất hàng = "Khác", gõ SKU + Enter (thêm dòng SL 1) → sửa SL, Ghi chú = MVĐ kiện lỗi → Lưu.
     → ID phiếu xuất."""
     page.goto(f"https://nhanh.vn/inventory/bill/export2?businessId={NH.BIZ}", wait_until="domcontentloaded"); _cho(page, 3500)
@@ -272,7 +273,7 @@ def xuat_khac(page, xuat, ghi_chu, log):
     tim = page.locator("input[placeholder='(F3) Tìm sản phẩm']").first
     bang = page.locator("table", has_text="Thành tiền").first
     for sku, n in xuat.items():
-        tim.click(); tim.fill(sku); tim.press("Enter"); _cho(page, 2000)
+        tim.click(click_count=3); page.keyboard.type(sku, delay=40); page.keyboard.press("Enter"); _cho(page, 2000)   # như máy quét (thử thật 01/12)
         dong = bang.locator("tbody tr", has_text=sku)
         if dong.count() != 1:
             raise Dung(f"phiếu xuất: không thêm được đúng 1 dòng {sku}")
@@ -283,7 +284,8 @@ def xuat_khac(page, xuat, ghi_chu, log):
             o_sl[0].click(click_count=3); page.keyboard.type(str(n), delay=60); page.keyboard.press("Tab"); _cho(page, 600)
     if bang.locator("tbody tr", has_text=re.compile("|".join(map(re.escape, xuat)))).count() != len(xuat):
         raise Dung("phiếu xuất: số dòng sản phẩm không khớp")
-    page.locator("textarea[placeholder='Ghi chú']").first.fill(ghi_chu[:250])
+    gc = page.locator("textarea[placeholder='Ghi chú']").first
+    gc.fill(ghi_chu[:250]); gc.click(); page.keyboard.press("End"); page.keyboard.type(" "); page.keyboard.press("Backspace")
     page.locator("button.btn-success", has_text="Lưu").first.click()
     for _ in range(20):
         _cho(page, 1000)
