@@ -312,8 +312,8 @@ def dien_don(page, v, luu, log):
     except Exception:
         pass
     _cho(page, 2000)
-    if "/login" in page.url:
-        raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn — chủ shop gõ /dangnhapnhanh")
+    if NH.het_phien(page):
+        raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn (Chrome của bot đang ở trang đăng nhập) — chủ shop gõ /dangnhapnhanh")
     gia_tri = page.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value.trim())")
     if "Khách trả lại hàng" not in gia_tri:
         raise Dung("Nhanh không mở trang tạo đơn trả (ô loại đơn không phải \"Khách trả lại hàng\")")

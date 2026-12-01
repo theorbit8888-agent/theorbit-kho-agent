@@ -201,6 +201,12 @@ def bien_ban(page, k, log, hang=None):
     s = dict(SAN[k], hang=hang or SAN[k]["hang"])
     dd = now().strftime("%d/%m")
     sel = page.locator("select.form-select").first
+    sel.wait_for(state="attached", timeout=20000)   # không có ô biên bản = trang chưa tải / hết phiên → lỗi, KHÔNG tạo
+    # danh sách biên bản Nhanh tải SAU khi mở trang → chờ có option rồi mới tìm (tránh tưởng "chưa có" rồi tạo trùng)
+    for _ in range(10):
+        if sel.locator("option").count() > 1:
+            break
+        _cho(page, 1000)
 
     def tim():
         for o in sel.locator("option").all():
@@ -209,6 +215,9 @@ def bien_ban(page, k, log, hang=None):
                 return o.get_attribute("value"), t
         return None, ""
     v, t = tim()
+    if not v:   # chưa thấy → chờ thêm rồi tìm lại 1 lần, tránh tạo TRÙNG biên bản khi danh sách tải chậm
+        _cho(page, 4000)
+        v, t = tim()
     if not v:
         # bấm Ô "+" (div.input-group-text) chứ không bấm icon <i>: chạy ẩn icon font cao 0–1px → Playwright coi là
         # không thấy, chờ 30s rồi lỗi (lượt 13h 01/12: mọi đơn Shopee kẹt ở đây vì Shopee chưa có biên bản hôm nay)
@@ -410,8 +419,8 @@ def lam(kq, log):
                 continue
             url = f"https://nhanh.vn/ecommerce/manage/addreturn?businessId={NH.BIZ}&appId={SAN[k]['app']}"
             page.goto(url, wait_until="domcontentloaded"); _cho(page, 3500)
-            if "/login" in page.url:
-                raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn — chủ shop gõ /dangnhapnhanh")
+            if NH.het_phien(page):
+                raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn (Chrome của bot đang ở trang đăng nhập) — chủ shop gõ /dangnhapnhanh")
             dau, bb_loi = True, {}
             for ma, d in sorted(ds.items(), key=lambda x: hang_cua(x[1]["o"], k) != SAN[k]["hang"]):
                 hang = hang_cua(d["o"], k)
@@ -473,6 +482,10 @@ def doi_hang(kq, send):
     out = []
     for x in kq["doi"]:
         r, o = x["r"], x["o"]
+        if not o.get("goc_doi") and str(r.get("MVĐ") or "").endswith("-001"):   # tem -001 = kiện của ĐƠN ĐI ĐỔI
+            out.append(("tay", r.get("MVĐ"), f"đơn đổi: đơn {o.get('id')} là đơn đi đổi nhưng bot không đọc được mã đơn gốc "
+                                             "(ghi chú nội bộ phải bắt đầu \"<mã gốc>-Đổi hàng\") → kho làm /dondoi_ve"))
+            continue
         goc = NH.don_theo_ma(o["goc_doi"]) if o.get("goc_doi") else o
         sp = (goc or {}).get("sp") or []
         if len(sp) != 1:
@@ -503,9 +516,21 @@ def chay(send=False, ngay=None):
     kq = phan_loai(ngay)
     n = sum(len(v) for v in kq["san"].values())
     log = lambda s: print("hoan_tu_dong", s, flush=True)  # noqa: E731
-    ket = LAM(kq, log) if (send and n) else {ma: ("se", ", ".join(f"{s}×{q}" for s, q in d["mon"].items()), "")
-                                                for k in kq["san"] for ma, d in kq["san"][k].items()}
-    doi = doi_hang(kq, send) if kq["doi"] else []
+    het = ""
+    try:
+        ket = LAM(kq, log) if (send and n) else {ma: ("se", ", ".join(f"{s}×{q}" for s, q in d["mon"].items()), "")
+                                                    for k in kq["san"] for ma, d in kq["san"][k].items()}
+    except NH.CanDangNhap as e:   # hết phiên Nhanh: không đơn nào làm được → 1 dòng rõ ràng + nhắn chủ shop
+        het = str(e)
+        ket = {ma: ("loi", "chưa làm: phiên Nhanh hết hạn", "") for k in kq["san"] for ma in kq["san"][k]}
+        try:
+            NH.bao_loi(het)
+        except Exception:
+            pass
+    if het:
+        doi = [("tay", x["r"].get("MVĐ"), "đơn đổi: chưa làm — phiên Nhanh hết hạn") for x in kq["doi"]]
+    else:
+        doi = doi_hang(kq, send) if kq["doi"] else []
     # ghi bảng 09
     if send:
         try:   # bổ sung cột còn thiếu ở sheet thật (VD "Đơn về Nhanh") trước khi ghi — setup chỉ THÊM cột, không xoá/sửa
@@ -535,6 +560,10 @@ def chay(send=False, ngay=None):
           [(m, ("loi", l, "")) for t, m, l in doi if t == "tay"]
     ngay_ = f"{kq['ngay'][8:10]}/{kq['ngay'][5:7]}"
     L = []
+    if het:
+        L += ["", "<b>⛔ CHƯA LÀM ĐƠN NÀO: phiên Nhanh của bot hết hạn</b> (Chrome của bot đang ở trang đăng nhập). "
+                  "Chủ shop gõ <b>/dangnhapnhanh</b> khi ngồi máy chủ, đăng nhập xong thì chạy lại "
+                  f"<code>python3 tools/hoan_tu_dong.py chay --send {kq['ngay']}</code> (kiện ngày {ngay_})."]
     if ok:
         L += ["", f"<b>{'Đã làm' if send else 'Sẽ làm'} trên Nhanh ({len(ok)} đơn):</b>"] + \
              [f"• {esc(ma)} · {esc(v[1])}" for ma, v in ok[:30]]
