@@ -137,7 +137,7 @@ cat > "$H13" <<EOF
 </dict></plist>
 EOF
 # Khiếu nại đơn trả chưa về kho (chủ shop chốt 01/12/2026): đọc trả hàng Shopee/TikTok còn ≤1 ngày, kiện chưa có ở bảng 09
-# → hỏi kho (Có hàng / Chưa nhận), còn ≤2 giờ thì nhắc. Kho bấm Chưa nhận → bot mở form khiếu nại (khieu_nai.py chay).
+# → hỏi kho (Có hàng / Chưa nhận). Chạy 1 lần/ngày lúc 10h (chủ shop chốt 01/12). Kho bấm Chưa nhận → bot mở form khiếu nại (khieu_nai.py chay).
 KN=~/Library/LaunchAgents/vn.theorbit.kho-agent.khieunai.plist
 cat > "$KN" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -148,12 +148,7 @@ cat > "$KN" <<EOF
     <string>$DIR/.venv/bin/python</string><string>$DIR/tools/khieu_nai.py</string><string>quet</string><string>--send</string>
   </array>
   <key>WorkingDirectory</key><string>$DIR</string>
-  <key>StartCalendarInterval</key><array>
-    <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>10</integer></dict>
-    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>10</integer></dict>
-    <dict><key>Hour</key><integer>15</integer><key>Minute</key><integer>10</integer></dict>
-    <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>10</integer></dict>
-  </array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$DIR/logs/khieu_nai.out</string>
   <key>StandardErrorPath</key><string>$DIR/logs/khieu_nai.out</string>
 </dict></plist>

@@ -145,10 +145,10 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
 - Khác với kiện kho đã ghi "bị tráo" ở bảng 09 (bot làm SL mất + Chưa khiếu nại) và đơn đổi -001 (bot tạo đơn về đổi).
 
 ### Khiếu nại đơn trả CHƯA VỀ KHO (chủ shop chốt 01/12/2026 — tools/khieu_nai.py, lệnh /khieunai)
-- 9h10, 12h10, 15h10, 18h10 bot đọc trả hàng Shopee (bộ lọc "Hết hạn trong 1 ngày") + TikTok (tab Đang chờ bạn), lấy yêu cầu
+- **10h mỗi ngày** (chủ shop chốt 01/12) bot đọc trả hàng Shopee (bộ lọc "Hết hạn trong 1 ngày") + TikTok (tab Đang chờ bạn), lấy yêu cầu
   **còn ≤ 1 ngày** mà sàn/ĐVVC báo **hàng trả đã giao cho shop** nhưng **bảng 09 chưa có kiện** (theo MVĐ trả hoặc mã đơn).
 - Bot báo nhóm Kho, mỗi kiện 2 nút: **✅ Có hàng** (kho quét /hoan, không khiếu nại) · **❌ Chưa nhận** (bot khiếu nại sàn).
-  Còn ≤ 2 giờ mà kho chưa bấm → nhắc 1 lần. Bot KHÔNG tự khiếu nại khi kho chưa bấm (01/12: 3 kiện SPX báo giao 29–30/11,
+  Kho bấm ngay trong ngày (hạn ghi trên thẻ). Bot KHÔNG tự khiếu nại khi kho chưa bấm (01/12: 3 kiện SPX báo giao 29–30/11,
   bảng 09 chưa có, kho kiểm lại thì CÓ hàng).
 - Shopee: nút "Khiếu Nại" → lý do **"Chưa nhận được hàng trả về"** + mô tả (MVĐ trả, ngày ĐVVC báo giao). TikTok: "Kháng nghị"
   chỉ mở khi kiện trả đã giao hoặc 5 ngày chưa giao; form TikTok bot chưa học → bot chụp ảnh, kho/CSKH gửi tay.

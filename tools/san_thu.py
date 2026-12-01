@@ -52,7 +52,7 @@ HƯỚNG DẪN (mỗi dòng):
   htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
-  khieunai                lượt đọc sàn 9h/12h/15h/18h: kiện chưa về kho → hỏi kho → khiếu nại
+  khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
   dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
@@ -612,7 +612,7 @@ def dong(line):
     if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
         KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
         return print("   (lần khiếu nại kế tiếp sẽ dừng: " + KN_LOI[0] + ")")
-    if cmd == "khieunai":   # như lịch 9h/12h/15h/18h
+    if cmd == "khieunai":   # như lịch 10h
         for l_ in khieu_nai.quet(True):
             print("   khieu_nai:", l_)
         return

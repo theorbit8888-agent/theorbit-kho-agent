@@ -7,13 +7,13 @@ chiếu bảng 09 · HÀNG HOÀN NHẬN: kiện KHÔNG có ở bảng 09 → bá
   ❌ Chưa nhận → bot khiếu nại trên sàn đòi hàng: Shopee "Khiếu Nại" lý do "Chưa nhận được hàng trả về";
                  TikTok "Kháng nghị" (TikTok chỉ cho khi kiện đã giao hoặc 5 ngày chưa giao)
 Bot KHÔNG tự khiếu nại khi kho chưa xác nhận "Chưa nhận" (kho có thể đang giữ kiện chưa quét — 01/12: 3 kiện SPX báo giao
-29–30/11, bảng 09 chưa có, kho kiểm lại thì có hàng). Còn ≤ 2 giờ mà kho chưa bấm → nhắc lại 1 lần.
+29–30/11, bảng 09 chưa có, kho kiểm lại thì có hàng). Lịch: 10h mỗi ngày (chủ shop chốt 01/12).
 
 CÔNG TẮC: mặc định XEM TRƯỚC — bot mở form, chọn lý do, điền mô tả, chụp màn hình gửi nhóm rồi bấm Hủy (chưa gửi). Chủ shop xem
 vài lần đúng thì gõ "/khieunai bat" để bot gửi thật; "/khieunai tat" để tắt. File logs/khieu_nai_bat.
 Chrome: hồ sơ riêng của bot (nhanh.py). Đăng nhập Shopee + TikTok Seller Center 1 lần: chủ shop gõ /dangnhapsan.
 
-  python3 tools/khieu_nai.py quet [--send]   # đọc 2 sàn + báo nhóm Kho (lịch 9h, 12h, 15h, 18h)
+  python3 tools/khieu_nai.py quet [--send]   # đọc 2 sàn + báo nhóm Kho (lịch 10h mỗi ngày)
   python3 tools/khieu_nai.py chay KEY        # (bot tự gọi khi kho bấm Chưa nhận) mở form khiếu nại
   python3 tools/khieu_nai.py login           # mở Chrome có giao diện để đăng nhập 2 sàn
   python3 tools/khieu_nai.py xem             # in sổ
@@ -35,7 +35,7 @@ SP_URL = "https://banhang.shopee.vn/portal/sale/returnrefundcancel"
 TT_URL = "https://seller-vn.tiktok.com/order/return?tab=800"
 LY_DO_SP = "Chưa nhận được hàng trả về"
 HAN_GIO = 24      # chỉ lấy yêu cầu còn ≤ 24 giờ (chủ shop: "hạn trả hàng còn lại 1 ngày")
-NHAC_GIO = 2      # còn ≤ 2 giờ mà kho chưa bấm → nhắc lại
+NHAC_GIO = 2      # còn ≤ 2 giờ mà kho chưa bấm → nhắc lại (chỉ khi có lượt chạy thêm, VD chạy tay; lịch chỉ 10h)
 TEN = {"shopee": "Shopee", "tiktok": "TikTok"}
 esc, tsend, tedit, answer, ten = TK.esc, TK.tsend, TK.tedit, TK.answer, TK.ten
 
@@ -448,7 +448,7 @@ def cmd(m, arg):
         return tsend(chat, "🔎 Đã TẮT: bot chỉ điền form khiếu nại + chụp màn hình, không gửi.", reply_to=mid)
     st = st_doc()
     cho = [v for v in st.values() if v.get("tt") == "cho"]
-    return tsend(chat, "🔎 <b>Khiếu nại đơn trả chưa về</b> — bot tự đọc Shopee/TikTok 9h, 12h, 15h, 18h.\n"
+    return tsend(chat, "🔎 <b>Khiếu nại đơn trả chưa về</b> — bot tự đọc Shopee/TikTok lúc 10h mỗi ngày.\n"
                        f"Chế độ: {'📨 gửi thật' if bat() else '🔎 xem trước (không gửi)'} · đang chờ kho bấm: {len(cho)}\n"
                        + "\n".join(f"• {TEN[v['san']]} <code>{esc(v['ma'])}</code> · hạn {esc(v.get('han_luc', ''))}" for v in cho[:15]),
                  reply_to=mid)
