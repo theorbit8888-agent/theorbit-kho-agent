@@ -49,6 +49,7 @@ HƯỚNG DẪN (mỗi dòng):
   sp-09 MVĐ <text>        giả kho sửa cột "Sản phẩm" dòng 09 (VD kiện về sai size: "Áo (SO-A4-RIVET-XL) x1")
   tt-09 MVĐ HOÀN THÀNH    giả kho tự ghi cột trạng thái (HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập Nhanh → bot không đụng)
   htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
+  htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
   dv-bat 1|0              giả chủ shop bật/tắt Lưu thật cho /dondoi_ve (mặc định: xem trước, không Lưu)
   dv-loi <lý do>          lần bot bấm Nhanh (giả) kế tiếp dừng giữa chừng
@@ -319,7 +320,13 @@ def nhanh_phieutra(ma):
     return print(f"   (Nhanh: phiếu nhập trả đơn {o['ma_san'] or o['id']})")
 
 
+HTD_HET = []
+
+
 def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng "nhập được", trừ đơn ghi ở htd-loi
+    if HTD_HET:   # htd-hetphien: giả Chrome của bot đang ở trang đăng nhập Nhanh
+        HTD_HET.clear()
+        raise NH.CanDangNhap("Phiên Nhanh.vn hết hạn (Chrome của bot đang ở trang đăng nhập) — chủ shop gõ /dangnhapnhanh")
     out = {}
     for k, ds in kq["san"].items():
         bb = f"3900 - {time.strftime('%d/%m')} - KHO TỔNG - CN QUẬN 2 - {hoan_tu_dong.SAN[k]['hang']}" if ds else ""
@@ -546,6 +553,9 @@ def dong(line):
         json.dump(db, open(DB, "w"), ensure_ascii=False)
         TG._CACHE.clear()
         return print(f"   (bảng 09: {m_} cột trạng thái = {v_})")
+    if cmd == "htd-hetphien":   # lượt 13h kế tiếp: Chrome của bot ở trang đăng nhập Nhanh
+        HTD_HET.append(1)
+        return print("   (lượt nhập hoàn kế tiếp: phiên Nhanh hết hạn)")
     if cmd == "htd-loi":   # htd-loi MÃ_SÀN lý do
         m_, _, l_ = rest.strip().partition(" ")
         HTD_LOI[m_] = l_ or "Nhanh không ra đơn khi quét"

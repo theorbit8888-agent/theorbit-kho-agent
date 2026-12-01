@@ -75,6 +75,17 @@ def dang_nhap_ok(page):
     return bool(ck.get("Npos-Csrf-Token-V1")) and ck.get("isSignin") in ("1", "true") and "/login" not in page.url
 
 
+def het_phien(page):
+    """Trang đang mở là trang đăng nhập Nhanh (hết phiên)? Không chỉ dựa vào URL "/login": 13h 01/12/2026 Chrome của bot
+    ở trang đăng nhập (có "Xác minh bạn là con người") URL khác → bot tưởng còn phiên, báo lỗi biên bản cho 23 đơn."""
+    try:
+        if "/login" in page.url or not dang_nhap_ok(page):
+            return True
+        return page.locator("input[type=password]:visible").count() > 0
+    except Exception:
+        return False
+
+
 class Phien:
     """Mở Chrome ẩn với hồ sơ riêng, gọi đường web Nhanh. Dùng: with Phien() as p: p.call(...)"""
 
@@ -143,7 +154,9 @@ def doi_hang(o):
     i = o.get("info") or o
     nhan = [str(t.get("name") or "") for t in (o.get("tags") or []) if isinstance(t, dict)]
     ghi = str(i.get("privateDescription") or "")
-    m = re.match(r"\s*([0-9A-Z]{10,20})\s*-\s*[ĐD][oổ]i\s*h[aà]ng", ghi, re.I)
+    # mã gốc: mã đơn sàn HOẶC ID đơn Nhanh 9 số (đơn web/Facebook, VD "890311648-Đổi hàng"). 01/12/2026 trước đây đòi
+    # >= 10 ký tự nên bỏ sót → bot lấy nhầm đơn đi đổi làm đơn gốc
+    m = re.match(r"\s*([0-9A-Z]{8,20})\s*-\s*[ĐD][oổ]i\s*h[aà]ng", ghi, re.I)
     goc = m.group(1).upper() if m and (NHAN_DI_DOI in nhan or not nhan) else ""
     tra = str(i.get("idReturn") or i.get("returnFromId") or "")
     return {"nhan": nhan, "goc_doi": goc, "tra_tu": "" if tra in ("", "0") else tra}
