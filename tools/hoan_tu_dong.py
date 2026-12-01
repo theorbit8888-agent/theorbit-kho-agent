@@ -179,7 +179,11 @@ def bien_ban(page, k, log):
         return None, ""
     v, t = tim()
     if not v:
-        sel.locator("xpath=ancestor::*[position()<=4]").locator("i.ph-plus").first.click(); _cho(page, 1500)
+        # bấm Ô "+" (div.input-group-text) chứ không bấm icon <i>: chạy ẩn icon font cao 0–1px → Playwright coi là
+        # không thấy, chờ 30s rồi lỗi (lượt 13h 01/12: mọi đơn Shopee kẹt ở đây vì Shopee chưa có biên bản hôm nay)
+        nut = sel.locator("xpath=ancestor::div[contains(@class,'input-group')][1]").locator(
+            "div.input-group-text.cursor-pointer", has=page.locator("i.ph-plus")).first
+        nut.click(timeout=10000); _cho(page, 1500)
         m = page.locator(".modal:visible").last
         m.locator("input.fakeInput").first.click(); _cho(page, 800)
         page.locator(".dropOptions:visible .item", has_text=KHO_TEN).first.click(); _cho(page, 600)
