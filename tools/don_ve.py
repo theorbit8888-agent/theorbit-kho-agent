@@ -96,14 +96,16 @@ def _khop_sku(sku, co):
     return gan[0] if len(gan) == 1 else ""
 
 
-def kiem(ma, sku, sl=1, r=None):
+def kiem(ma, sku, sl=1, r=None, goc_sua=None, cho_loi=False):
     """→ (đơn Nhanh GỐC, None) nếu được làm; (None, lý do) nếu không. Đơn trả về có thêm _sku (mã đầy đủ) + _ghi (bot tự sửa gì).
     Kho hay ghi mã ĐƠN ĐI ĐỔI (kiện về bằng tem hoàn của đơn đi, bảng 09 cột "Đơn Nhanh") → bot tự lần ra đơn gốc qua
-    ghi chú "<mã gốc>-Đổi hàng" của đơn đi (nhanh.doi_hang)."""
+    ghi chú "<mã gốc>-Đổi hàng" của đơn đi (nhanh.doi_hang).
+    goc_sua: mã gốc đúng khi ghi chú gõ nhầm (nhanh.don_gan_dung). cho_loi: kiện đổi KHÔNG NGUYÊN VẸN vẫn tạo đơn về
+    (chủ shop chốt 02/12/2026: "tạo đơn về rồi xuất khác") — tráo / thiếu vẫn chặn."""
     sku = _sku(sku)
     if not ma or not sku:
         return None, "thiếu mã đơn gốc hoặc SKU khách trả"
-    if r is not None and str(r.get("Tình trạng hàng hoàn") or "") in TK.XAU:
+    if r is not None and str(r.get("Tình trạng hàng hoàn") or "") in TK.XAU and not (cho_loi and r.get("Tình trạng hàng hoàn") == TK.XAU[0]):
         return None, f"kiện hoàn ghi <b>{esc(r.get('Tình trạng hàng hoàn'))}</b> → không tạo đơn về, xử lý khiếu nại (ticket HHV)"
     o = NH.don_theo_ma(ma)
     if not o:
@@ -112,15 +114,18 @@ def kiem(ma, sku, sl=1, r=None):
     ghi, di = [], None
     if o.get("goc_doi"):   # mã kho ghi là ĐƠN ĐI ĐỔI → dùng đơn gốc
         di = o
-        o = NH.don_theo_ma(o["goc_doi"])
+        o = NH.don_theo_ma(goc_sua or o["goc_doi"])
         if not o:
             return None, (f"<b>{esc(ma)}</b> là đơn đi đổi (ID {esc(di['id'])}) của đơn gốc <b>{esc(di['goc_doi'])}</b>, nhưng dữ liệu "
                           "Nhanh của bot (14 ngày) chưa có đơn gốc → kho tạo tay theo SOP mục B, hoặc chờ đồng bộ rồi gõ lại "
                           f"<code>/dondoi_ve {esc(di['goc_doi'])} {esc(sku)}</code>")
-        ghi.append(f"{ma} là đơn đi đổi → dùng đơn gốc {o['ma_san'] or o['id']} (ID {o['id']})")
+        ghi.append(f"{ma} là đơn đi đổi → dùng đơn gốc {o['ma_san'] or o['id']} (ID {o['id']})"
+                   + (f" — ghi chú đơn đi gõ nhầm '{di['goc_doi']}'" if goc_sua else ""))
     elif o.get("tra_tu"):   # mã kho ghi là chính đơn về / đơn trả
         return None, f"<b>{esc(ma)}</b> đã là đơn trả/đơn về (trả từ đơn {esc(o['tra_tu'])}) → không tạo nữa"
     xau = _xau_09(o, di)
+    if xau and cho_loi and "không nguyên" in xau.lower() and not re.search(r"tráo|thiếu", xau, re.I):
+        xau = ""   # kiện đổi bị lỗi: vẫn tạo đơn về, xuất khác sau (02/12/2026)
     if xau:
         return None, (f"bảng 09: <b>{esc(xau)}</b> → không tạo đơn về" if "kho đã ghi" in xau else
                       f"kiện hoàn của đơn này ghi <b>{esc(xau)}</b> ở bảng 09 → không tạo đơn về, xử lý khiếu nại (ticket HHV)")
@@ -321,8 +326,21 @@ def dien_don(page, v, luu, log):
         raise Dung(f"ô \"ID Đơn / Mã vận đơn gốc\" không phải {v['id_goc']}")
     log("✓ Khách trả lại hàng + ID đơn gốc")
     # kho (ô "Chọn kho hàng" — Nhanh điền sẵn theo đơn gốc)
-    if KHO_TEN not in gia_tri:   # Nhanh điền sẵn kho theo đơn gốc; khác Q2 thì dừng (không tự đổi kho)
-        raise Dung(f"kho trên form không phải {KHO_TEN}")
+    if KHO_TEN not in gia_tri:
+        # Nhanh điền sẵn kho của đơn gốc (VD đơn Facebook bán ở KHO CỬA HÀNG PN) nhưng kiện về KHO TỔNG Q2 → đổi sang Q2 cho tồn
+        # cộng đúng nơi có hàng (làm tay 02/12/2026 đơn về 896406215: bấm ô "Chọn kho hàng" → KHO TỔNG - CN QUẬN 2, món giữ nguyên)
+        page.evaluate("""() => { const i = [...document.querySelectorAll('input')].find(x => x.offsetParent &&
+            /^KHO /.test((x.value || '').trim())); if (i) i.setAttribute('data-kho-bot', '1'); }""")
+        o_kho = page.locator("input[data-kho-bot='1']")
+        if not o_kho.count():
+            raise Dung(f"kho trên form không phải {KHO_TEN} và không thấy ô chọn kho để đổi")
+        cu = o_kho.first.input_value()
+        o_kho.first.click(); _cho(page, 800)
+        page.locator(".dropOptions:visible .item", has_text=KHO_TEN).first.click(); _cho(page, 1500)
+        gia_tri = page.evaluate("() => [...document.querySelectorAll('input')].map(i => i.value.trim())")
+        if KHO_TEN not in gia_tri:
+            raise Dung(f"không đổi được kho {cu} → {KHO_TEN}")
+        log(f"✓ đổi kho {cu} → {KHO_TEN} (kiện về Q2)")
     log(f"✓ kho {KHO_TEN}")
     # món: tr.productItem — bỏ món khách không trả (≡ › Xóa), sửa SL
     def dong(s):

@@ -173,3 +173,20 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
   thấy đã khiếu nại tay → chuyển "Chờ sàn trả lời". Kiện **thiếu** vẫn CSKH làm tay như cũ.
 - Form dò trên trang thật 02/12/2026 (mở rồi Hủy, không gửi). Các ca CSKH thắng trước đây: Shopee khiếu nại trong 1 ngày
   (HHV20022); TikTok "từ chối kiện hoàn trả / tranh chấp" (HHV20028, 20029) và "Kháng nghị" (HHV20030).
+
+### 13h: các ca trước phải làm tay, nay bot tự làm (chủ shop 02/12/2026: "đảm bảo các quy trình này sẽ được tự động hoá hết")
+Rút từ 62 kiện ngày 02/12 + 25 kiện ngày 01/12 làm tay trên Nhanh (đối chiếu từng đơn):
+- **Đơn ngoài 14 ngày** (kiện hoàn hay về đơn 20–45 ngày trước): cache bot chỉ 14 ngày → trước báo "Nhanh chưa thấy đơn". Nay 13h
+  tra thẳng Nhanh `shopOrderId` / `id` / `carrierCode` (không cần ngày), ghi thêm vào orders.json — `nhanh.bo_sung_don`.
+- **Tem không ra đơn** (VTPVN…, spxvn… viết thường): 13h tra trên trang Trả hàng của sàn (CHỈ ĐỌC) → ghi sổ mã hoàn + cột "Đơn Nhanh".
+  Sàn cũng không ra (VD SPRVN06788895903B) → kho làm tay.
+- **Quà tặng** (COMBO RANDOM BOX…): Nhanh để ở "gifts", dòng quà trong khung quét KHÔNG có ô SL → bot tính quà là món của đơn,
+  bỏ qua dòng quà khi điền (Nhanh tự theo món chính).
+- **Kho ghi SKU khác chữ màu** (PRERICH-TRANG-L ↔ Nhanh PRERICH-WHITE-L) hoặc thiếu "x1" với đơn 1 cái → bot hiểu cùng món.
+  Khác SIZE thật vẫn là sai món → kho tự xử lý.
+- **"Tự Vận Chuyển"**: Nhanh nhận vào biên bản JT/SPX → không tạo biên bản riêng.
+- **Kiện tráo**: đền bù theo ticket HHV — quá hạn / sàn từ chối → "Không được đền bù", sàn chấp nhận → "Đã đền bù", còn lại "Chưa khiếu nại".
+- **Đơn đổi (-001)**: ghi chú đơn đi gõ nhầm mã gốc (5↔S, 0↔O, 1↔I, 8↔B, 2↔Z) → bot thử từng chữ, nhận khi ra ĐÚNG 1 đơn;
+  đơn gốc ở KHO CỬA HÀNG PN → đơn về đổi kho sang KHO TỔNG Q2 (kiện về Q2); kiện đổi **Không nguyên vẹn** → tạo đơn về rồi
+  **xuất khác** món lỗi (chủ shop chốt 02/12). Tráo / thiếu vẫn không tạo đơn về.
+- Kiện **hàng hoàn kho nhận hôm nay** vẫn để 13h HÔM SAU (kho quét suốt ngày) — 02/12 đã làm tay luôn trong ngày.
