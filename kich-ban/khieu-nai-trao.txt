@@ -1,0 +1,42 @@
+# KIỆN TRÁO: BOT TỰ KHIẾU NẠI SÀN (chủ shop chốt 02/12/2026): "chỉ kiện những đơn bị tráo hàng thôi, không nguyên vẹn
+# không cần kiện". Kho /hoan chọn 🔀 Bị tráo → trả lời ẢNH + VIDEO mở kiện → bot khiếu nại (TikTok "Khách hàng trả nhầm sản
+# phẩm" / Shopee "Hàng trả về không phải hàng của Shop") → ticket "Chờ sàn trả lời"; 10h bot đọc kết quả → tự đóng ticket.
+# Sân thử: không mở sàn thật.
+nhanh-gia
+la kho
+# 1) KHÔNG ÁP DỤNG: hàng LỖI → không khiếu nại, ticket đóng luôn (13h bot nhập hoàn + xuất khác)
+kho: /hoan GIA000004
+bam 2
+tra anh áo dính mực ở ngực
+# 2) KHÔNG ÁP DỤNG: kiện THIẾU → như cũ, CS khiếu nại tay
+kho: /hoan GIA000003
+bam 4
+tra anh thiếu 1 quần, trong kiện chỉ có túi rỗng
+# 3) kiện TRÁO, mới có ảnh → bot đòi thêm VIDEO mở kiện; đủ video → bot khiếu nại (đang XEM TRƯỚC: điền form rồi Hủy)
+kho: /hoan GIA000005
+bam 3
+tra anh nhận áo trắng trơn thay vì Redline L
+tra video
+# 4) bot khiếu nại lỗi (TikTok chưa cho kháng nghị) → báo CS gửi tay, ticket vẫn chờ
+la chu
+kho: /khieunai bat
+la kho
+kn-loi TikTok chưa cho kháng nghị (kiện trả chưa ghi 'Đã giao') — bot thử lại lượt 10h mai
+kho: /hoan GIA000006
+bam 3
+tra video
+tra anh nhận quần cũ không phải RIVET
+# 5) đã BẬT gửi thật → kiện tráo mới đủ ảnh + video → bot GỬI khiếu nại, ticket sang "Chờ sàn trả lời"
+kho: /hoan GIA000007
+bam 3
+tra anh nhận áo hàng chợ thay vì Archive S
+tra video
+# 6) 10h: GIA000007 sàn chấp nhận → ticket đóng (thắng) · GIA000005 sàn ghi đang khiếu nại → "Chờ sàn trả lời"
+#    · GIA000006 chưa có gì trên sàn → bot thử khiếu nại lại · ticket lỗi/thiếu không đụng
+kn-kq 580000000007 thang
+kn-kq 580000000005 cho
+khieunai
+# 7) 10h hôm sau: GIA000005 sàn từ chối → ticket đóng (thua)
+kn-kq 580000000005 thua
+khieunai
+xem TK

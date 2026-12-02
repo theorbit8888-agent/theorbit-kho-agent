@@ -16,7 +16,7 @@ HƯỚNG DẪN (mỗi dòng):
   rieng: ...              nhắn riêng với bot
   la cs | la kho | la chu | la la     đổi người đang gõ (CS Mai / Kho Tuấn / Chủ shop / người lạ)
   bam 2                   bấm nút số 2 của tin có nút gần nhất (bam 2 @3 = nút 2 của tin #3)
-  tra <nội dung>          trả lời (reply) tin bot vừa hỏi "trả lời tin này" (tra anh = trả lời bằng ảnh)
+  tra <nội dung>          trả lời (reply) tin bot vừa hỏi "trả lời tin này" (tra anh = bằng ảnh, tra video = bằng video)
   anh [chú thích]         gửi 1 ảnh (giả) vào nhóm đang đứng, có thể kèm lệnh: anh /hoan SPX123
   xem <tên bảng>          in dữ liệu 1 bảng (xem = liệt kê các bảng)
   phieu                   in phiếu điểm kho cuối ngày (bot gửi chủ shop 18h)
@@ -52,6 +52,7 @@ HƯỚNG DẪN (mỗi dòng):
   htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
+  kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
   nh-loi <lý do>          lần bot tạo phiếu nhập kho (sau /hangve) kế tiếp dừng
   khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
@@ -408,8 +409,16 @@ def _kn_chay(k):   # không bấm sàn thật
     khieu_nai.ket(k, "gui" if v.get("gui_that") else "xem", "", [])
 
 
+KN_KQ = {}         # kn-kq: chữ trạng thái khiếu nại giả trên sàn theo mã đơn
+
+
+def _kn_doc_kq(ds):   # không mở sàn thật: đọc kết quả khiếu nại giả
+    return {m: KN_KQ.get(m, "") for _, m in ds}
+
+
 khieu_nai.DOC = _kn_doc
 khieu_nai.CHAY = _kn_chay
+khieu_nai.DOC_KQ = _kn_doc_kq
 TK.init(dict(ENV), start_worker=False)
 TG.S["root"] = SAN
 
@@ -430,13 +439,17 @@ def chay(upd):
         print(f"   ⚠️ bot báo lỗi: {e}")
 
 
-def gui(text=None, photo=False, reply=None):
+def gui(text=None, photo=False, reply=None, video=False):
     MID[0] += 1
     chat = DANG["chat"]
     m = {"message_id": MID[0], "date": int(time.time()), "from": _u(DANG["uid"]),
          "chat": {"id": chat, "type": "private" if chat == DANG["uid"] else "group"}}
     if photo:
         m["photo"] = [{"file_id": f"ANH{MID[0]}", "file_size": 1000}]
+        if text:
+            m["caption"] = text
+    elif video:
+        m["video"] = {"file_id": f"VID{MID[0]}", "file_size": 5_000_000, "mime_type": "video/mp4"}
         if text:
             m["caption"] = text
     elif text is not None:
@@ -501,6 +514,8 @@ def dong(line):
         r = CUOI["hoi"].get(str(DANG["chat"]))
         if rest == "anh" or rest.startswith("anh "):
             return gui(rest[4:] or None, photo=True, reply=r)
+        if rest == "video" or rest.startswith("video "):
+            return gui(rest[6:] or None, video=True, reply=r)
         return gui(rest, reply=r)
     if cmd == "anh":
         if rest.startswith("file:"):   # anh file:/đường/dẫn.jpg /hoan  → ảnh thật (thử đọc mã vạch)
@@ -647,6 +662,13 @@ def dong(line):
     if cmd == "nh-loi":   # nh-loi <lý do> → lần bot tạo phiếu nhập kho kế tiếp dừng
         NH_LOI[0] = rest.strip() or "không thêm được đúng 1 dòng SKU"
         return print("   (lần tạo phiếu nhập kế tiếp sẽ dừng: " + NH_LOI[0] + ")")
+    if cmd == "kn-kq":   # kn-kq MÃ thang|thua|cho|het → giả chữ trạng thái khiếu nại trên sàn của đơn MÃ
+        ma_, kq_ = (rest.split() + ["", ""])[:2]
+        KN_KQ[ma_] = {"thang": "Khiếu nại của bạn được chấp nhận\nKháng nghị thành công",
+                      "thua": "Khiếu nại của bạn không được chấp nhận\nKháng nghị không thành công",
+                      "cho": "Đang khiếu nại\nNgười bán đã từ chối yêu cầu hoàn trả bưu kiện",
+                      "het": "Đã hoàn tiền cho Người mua"}.get(kq_, kq_)
+        return print(f"   (sàn: đơn {ma_} → {kq_})")
     if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
         KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
         return print("   (lần khiếu nại kế tiếp sẽ dừng: " + KN_LOI[0] + ")")
