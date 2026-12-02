@@ -172,6 +172,14 @@ EOF
 if grep -q "NHANH_ACCESS_TOKEN=." ~/.config/orbit-kho/nhanh_api.env 2>/dev/null; then
   launchctl unload "$NHN" 2>/dev/null || true; launchctl load "$NHN"
 fi
+# Chủ shop chốt 02/12/2026: bật GỬI THẬT khiếu nại sàn (/khieunai bat) + LƯU THẬT đơn về đổi (/dondoi_ve bat) ngay khi cập nhật,
+# không phải gõ lệnh. Chỉ bật 1 LẦN (dấu logs/.bat_mac_dinh_0212): sau đó ai gõ /khieunai tat, /dondoi_ve tat thì vẫn giữ tắt.
+if [ ! -f "$DIR/logs/.bat_mac_dinh_0212" ]; then
+  echo "chủ shop chốt 02/12/2026 (install_launchd.sh)" > "$DIR/logs/khieu_nai_bat"
+  echo "chủ shop chốt 02/12/2026 (install_launchd.sh)" > "$DIR/logs/don_ve_bat"
+  touch "$DIR/logs/.bat_mac_dinh_0212"
+  echo "Đã bật: bot gửi khiếu nại sàn thật + lưu đơn về đổi thật (tắt: /khieunai tat, /dondoi_ve tat)"
+fi
 # job đọc Nhanh ($NH) chỉ bật sau khi đăng nhập Nhanh (nhanh.py login tự bật)
 for p in "$PLIST" "$NHAC" "$TK" "$KF" "$CHJ" "$H13" "$KN"; do launchctl unload "$p" 2>/dev/null || true; launchctl load "$p"; done
 echo "Đã bật listener + cảnh báo 9h + ticket 9:05 + việc kho 9:02/10:15/12:00 đối soát shipper/17:00/17:30 kiểm kho/18:00 + nhập hoàn kho 13h. Log: $DIR/logs/listener.out, nhac.out, ticket-nhac.out, flow.out"
