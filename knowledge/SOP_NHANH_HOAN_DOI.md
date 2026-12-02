@@ -157,3 +157,19 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
   chứng không bắt buộc. TikTok chỉ mở form khi kiện trả đã giao hoặc 5 ngày chưa giao — chưa mở thì bot báo CSKH gửi tay sau.
 - Mặc định **xem trước**: bot điền form, chụp gửi nhóm rồi bấm Hủy. Chủ shop gõ **/khieunai bat** để gửi thật, **/khieunai tat** để tắt.
 - Chrome của bot phải đăng nhập Shopee + TikTok Seller Center: chủ shop gõ **/dangnhapsan** (1 lần, có OTP thì nhập).
+
+### Kiện TRÁO: bot tự khiếu nại sàn · hàng LỖI không kiện (chủ shop chốt 02/12/2026 — tools/khieu_nai.py + ticket.py)
+- "Chỉ kiện những đơn bị tráo hàng thôi, không nguyên vẹn không cần kiện."
+- Kho `/hoan` chọn **⚠️ Không nguyên vẹn** → ticket HHV **đóng luôn** ("không khiếu nại — hàng lỗi"); 13h bot nhập hoàn + xuất khác như cũ.
+  Ticket lỗi cũ còn "Chờ khiếu nại sàn" → lượt 10h bot đóng.
+- Kho `/hoan` chọn **🔀 Bị tráo** → bot hỏi kho trả lời **ẢNH hàng trong kiện + VIDEO mở kiện** (thấy rõ mã vận đơn, ≤ 20MB vì bot
+  Telegram chỉ tải được tới 20MB) + ghi chú tráo gì. Đủ → bot tự khiếu nại (công tắc chung `/khieunai bat|tat`):
+  - **TikTok**: Kháng nghị → "Khách hàng trả nhầm sản phẩm" → ảnh vào "Bằng chứng về kiện hàng trả và thành phần", video vào
+    "Video mở kiện hàng trả" (2 ô BẮT BUỘC) → "Thêm chi tiết" → Gửi. TikTok chỉ mở khi kiện trả "Đã giao"; chưa mở → thử lại 10h.
+  - **Shopee**: Khiếu Nại → "Hàng trả về không phải hàng của Shop" + mô tả → Tiếp tục → (có ô bằng chứng thì tải ảnh/video) → Xác nhận.
+    Phải làm khi yêu cầu còn "Chờ bạn xác nhận hàng trả về" — quá hạn Shopee hoàn tiền khách, mất nút (HHV20033: kiện về 01/11, kho quét 02/12).
+  - Gửi xong ticket sang "Chờ sàn trả lời"; bot lỗi → thẻ báo CSKH gửi tay + nút "⚠️ Đã khiếu nại trên sàn" như cũ.
+- **10h mỗi ngày** bot đọc kết quả trên sàn của ticket tráo đang mở → tự đóng: sàn chấp nhận / từ chối / (Shopee) quá hạn;
+  thấy đã khiếu nại tay → chuyển "Chờ sàn trả lời". Kiện **thiếu** vẫn CSKH làm tay như cũ.
+- Form dò trên trang thật 02/12/2026 (mở rồi Hủy, không gửi). Các ca CSKH thắng trước đây: Shopee khiếu nại trong 1 ngày
+  (HHV20022); TikTok "từ chối kiện hoàn trả / tranh chấp" (HHV20028, 20029) và "Kháng nghị" (HHV20030).

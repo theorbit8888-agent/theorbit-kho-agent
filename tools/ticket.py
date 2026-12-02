@@ -492,6 +492,8 @@ def card(r, rieng=False):
     viec, ai = (cfg.get("viec"), {"kho": "Kho", "doitra": "CS"}.get(cfg.get("nhom"), "CS")) if cfg else VIEC_BUOC.get(st, (None, None))
     if st == "Chờ duyệt":
         ai = "Chủ shop"
+    if st == "Chờ khiếu nại sàn" and r.get("Tình trạng hàng hoàn") == XAU[1]:   # chủ shop 02/12: bot tự khiếu nại kiện tráo
+        viec, ai = "Kho gửi ảnh + VIDEO mở kiện → bot tự khiếu nại sàn (bot lỗi thì CS gửi tay)", "Kho"
     viec_l = None if dong else ([viec, "Xong bấm nút bên dưới"] if viec else ["Bấm nút bên dưới khi xong bước này"])
     them = []
     if rieng and r.get("STK hoàn"):
@@ -1305,9 +1307,19 @@ def on_prompt_reply(m, p):
             refresh(g, f"🔗 Đã gắn hàng hoàn từ {esc(r['ID'])}", True)
             upd(r, {"Trạng thái": "Đóng", "Ngày đóng": today(), "Mã đơn": g.get("Mã đơn")}, f"gắn vào {g['ID']}", who)
             refresh(r)
+        elif r.get("Tình trạng hàng hoàn") == XAU[0]:   # hàng lỗi: không khiếu nại sàn (chủ shop 02/12/2026)
+            upd(r, {"Mã đơn": t, "Trạng thái": "Đóng", "Ngày đóng": today(),
+                    "Duyệt": "Kết quả: không khiếu nại — hàng lỗi không kiện (chủ shop 02/12/2026)"}, f"gắn mã đơn {t}", who)
+            refresh(r, f"🔗 Gắn mã đơn {esc(t)} · hàng lỗi: không khiếu nại sàn, ticket đóng.", True)
         else:
             upd(r, {"Mã đơn": t, "Trạng thái": "Chờ khiếu nại sàn"}, f"gắn mã đơn {t}", who)
-            refresh(r, f"🔗 Gắn mã đơn {esc(t)} → kho khiếu nại trên sàn, xong bấm nút trên thẻ.", True)
+            ly = "không phải kiện tráo"
+            if r.get("Tình trạng hàng hoàn") == XAU[1]:
+                import khieu_nai as KN
+                ly = KN.tu_trao(r)
+            refresh(r, f"🔗 Gắn mã đơn {esc(t)} → " + ("🤖 bot đang khiếu nại sàn (kiện tráo)." if not ly else
+                       f"bot chưa khiếu nại ({esc(ly)}) — kho bổ sung ảnh + video mở kiện." if "thiếu" in ly
+                       else "kho khiếu nại trên sàn, xong bấm nút trên thẻ."), True)
 
 
 # ======================= lệnh =======================
@@ -1477,18 +1489,27 @@ def hoan_le(cq, rid, k):
             row.update({"Mã đơn": o.get("ma_san") or o.get("id"), "Kênh": NH.TEN_KENH.get(o["kenh"], o["kenh"]),
                         "Chi tiết": f"Trong kiện phải có: {sp}", "Trạng thái": "Chờ khiếu nại sàn"})
             row["Lịch sử"] = f"{now()} {who}: kho nhận kiện hoàn {v}, Nhanh: đơn {row['Mã đơn']}"
+        if v == XAU[0]:   # chủ shop 02/12/2026: hàng LỖI không khiếu nại sàn (13h bot nhập hoàn + xuất khác) → đóng luôn
+            row.update({"Trạng thái": "Đóng", "Ngày đóng": today(),
+                        "Duyệt": "Kết quả: không khiếu nại — hàng lỗi không kiện (chủ shop 02/12/2026)"})
         row["_id"] = TG.kho("add", table=TG.sname(BANG), rows=[row])[0]
         TG._CACHE.pop(TG.sname(BANG), None)
     TG.kho("update", table=TG.sname(HOAN), id=rid, fields={"Ticket": tid})
+    loi = v == XAU[0]
+    trao = v == XAU[1]
     tedit(chat, mid, f"📥 <code>{esc(r9.get('MVĐ'))}</code>: {esc(v)} — {esc(who)} → ghi <b>{tid}</b>\n"
-          + ("→ Khiếu nại trên sàn (kèm video mở kiện + video đóng gói), xong bấm nút dưới." if row.get("Mã đơn")
+          + ("→ Hàng lỗi: KHÔNG khiếu nại sàn (chủ shop 02/12). 13h bot nhập hoàn + xuất khác món lỗi." if loi
+             else "→ Kiện TRÁO: kho trả lời tin bên dưới bằng ảnh + VIDEO mở kiện, bot tự khiếu nại sàn." if trao and row.get("Mã đơn")
+             else "→ Khiếu nại trên sàn (kèm video mở kiện + video đóng gói), xong bấm nút dưới." if row.get("Mã đơn")
              else "→ Nhanh chưa ra đơn: CS tìm đơn rồi bấm 🔗 Gắn mã đơn trên thẻ ở nhóm Đổi trả."),
-          btns(row) if row.get("Mã đơn") else None)
+          btns(row) if row.get("Mã đơn") and not loi else None)
     ro = f"Nhanh: đơn {row['Mã đơn']}" if row.get("Mã đơn") else "chưa rõ đơn"
     refresh(row, f"📥 Kho nhận kiện hoàn <b>{esc(v)}</b>, {esc(ro)} → "
-                 + ("kho khiếu nại trên sàn (kèm video mở kiện), xong bấm nút trên thẻ" if row.get("Mã đơn")
+                 + ("hàng lỗi: không khiếu nại sàn, ticket đóng" if loi
+                    else "bot tự khiếu nại sàn khi kho gửi đủ ảnh + video mở kiện" if trao and row.get("Mã đơn")
+                    else "kho khiếu nại trên sàn (kèm video mở kiện), xong bấm nút trên thẻ" if row.get("Mã đơn")
                     else "CS tìm đơn rồi bấm 🔗 Gắn mã đơn"), True)
-    if not row.get("Mã đơn"):
+    if not row.get("Mã đơn") and not loi:
         for u2 in duyet_ids():
             tsend(u2, f"⚠️ <b>Hàng hoàn {esc(v)}</b> ({esc(ro)})\n\n" + card(row))
     hoi_lech(chat, mid, tid, u, v)
@@ -1500,6 +1521,10 @@ LECH_HOI = {"⚠️ Không nguyên vẹn (lỗi/bẩn)": "món nào lỗi/bẩn,
 
 
 def hoi_lech(chat, mid, tid, u, v):
+    if v == XAU[1]:   # tráo: sàn bắt buộc video mở kiện (TikTok dò 02/12) → bot tự khiếu nại khi đủ
+        return prompt(chat, mid, tid, "lech", u,
+                      f"📸🎥 {esc(ten(u))} trả lời tin này bằng <b>ẢNH hàng trong kiện</b> (chú thích ghi <b>{LECH_HOI[v]}</b>) "
+                      "và <b>VIDEO mở kiện</b> (thấy rõ mã vận đơn trên bưu kiện, video ≤ 20MB). Đủ là bot tự khiếu nại sàn.")
     prompt(chat, mid, tid, "lech", u, f"📸 {esc(ten(u))} trả lời tin này bằng <b>ẢNH hàng trong kiện</b>, chú thích ghi "
                                       f"<b>{LECH_HOI.get(v, 'lệch thế nào')}</b> (bằng chứng để khiếu nại sàn/ĐVVC).")
 
@@ -1522,16 +1547,39 @@ def on_lech(m, p):
                 TG.xem_anh(BANG, r["_id"], "Ảnh hàng hoàn", TG.download(fid))
             except BaseException as e:
                 print("ticket: ảnh xem lỗi", e, flush=True)
+    vd = m.get("video") or m.get("video_note") or (m.get("document") if str((m.get("document") or {}).get("mime_type", ""))
+                                                   .startswith("video") else None)
+    if vd:   # video mở kiện (kiện tráo: sàn bắt buộc) → lưu "tgv:<file_id>" chung cột ảnh
+        old = str(f.get("Ảnh hàng hoàn") or r.get("Ảnh hàng hoàn") or "")
+        f["Ảnh hàng hoàn"] = (old + ", " if old else "") + "tgv:" + vd["file_id"]
+        if int(vd.get("file_size") or 0) > 20_000_000:
+            tsend(chat, "⚠️ Video lớn hơn 20MB — bot Telegram không tải về được để gửi sàn. Kho gửi lại video ngắn hơn "
+                        "(quay lại đoạn mở kiện, thấy rõ mã vận đơn).", reply_to=m["message_id"])
     if t:
         f["Chi tiết lệch"] = (str(r.get("Chi tiết lệch") or "") + "; " if r.get("Chi tiết lệch") else "") + t
     if f:
-        upd(r, f, "kho ghi chi tiết lệch" + (f": {t}" if t else " (ảnh)"), who)
+        upd(r, f, "kho ghi chi tiết lệch" + (f": {t}" if t else " (video)" if vd and not m.get("photo") else " (ảnh)"), who)
         r = get(p["id"]) or r
-    thieu = [x for x, ok in (("ảnh", r.get("Ảnh hàng hoàn")), ("ghi chú lệch gì", r.get("Chi tiết lệch"))) if not ok]
+    trao = r.get("Tình trạng hàng hoàn") == XAU[1]
+    if trao:
+        import khieu_nai as KN
+        thieu = KN.thieu_trao(r)
+    else:
+        thieu = [x for x, ok in (("ảnh", r.get("Ảnh hàng hoàn")), ("ghi chú lệch gì", r.get("Chi tiết lệch"))) if not ok]
     if thieu:
         return prompt(chat, m["message_id"], r["ID"], "lech", u,
                       f"Còn thiếu <b>{' + '.join(thieu)}</b>: {esc(who)} trả lời tin này để bổ sung.")
-    tiep = ("Kho khiếu nại trên sàn (kèm video mở kiện + video đóng gói) rồi bấm <b>⚠️ Đã khiếu nại trên sàn</b> trên thẻ."
+    if trao and r.get("Trạng thái") == "Chờ khiếu nại sàn":   # chủ shop 02/12: kiện tráo → bot tự khiếu nại sàn
+        ly = KN.tu_trao(r)
+        tsend(chat, f"✅ {esc(r['ID'])}: đã lưu ảnh + video + chi tiết. "
+                    + ("🤖 Bot đang khiếu nại sàn, xong trả lời ngay thẻ ticket." if not ly
+                       else f"Bot chưa khiếu nại được ({esc(ly)}) — CS gửi tay rồi bấm <b>⚠️ Đã khiếu nại trên sàn</b>."),
+              reply_to=m["message_id"])
+        r = get(r["ID"]) or r   # bot có thể đã chuyển bước (chạy ngay) → không vẽ lại thẻ bằng trạng thái cũ
+        refresh(r, f"📝 Lệch: {esc(r.get('Chi tiết lệch'))} ({esc(who)})" + (" → 🤖 bot đang khiếu nại sàn" if not ly else ""), True)
+        return
+    tiep = ("Hàng lỗi: không khiếu nại sàn (chủ shop 02/12) — đã lưu làm bằng chứng." if r.get("Tình trạng hàng hoàn") == XAU[0]
+            else "Kho khiếu nại trên sàn (kèm video mở kiện + video đóng gói) rồi bấm <b>⚠️ Đã khiếu nại trên sàn</b> trên thẻ."
             if r.get("Trạng thái") == "Chờ khiếu nại sàn" else
             "CS tìm đơn rồi bấm 🔗 Gắn mã đơn trên thẻ." if r.get("Trạng thái") == "Chờ CS gắn đơn" else "CS/chủ shop xử lý tiếp.")
     tsend(chat, f"✅ {esc(r['ID'])}: đã lưu ảnh + chi tiết lệch. {tiep}", reply_to=m["message_id"])
