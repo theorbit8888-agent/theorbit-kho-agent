@@ -45,7 +45,7 @@ HƯỚNG DẪN (mỗi dòng):
   nhanh-phieutra MÃ       giả kho nhập hoàn kho / nhập trả trên Nhanh (phiếu nhập trả của đơn gốc)
   nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU]   giả Nhanh: đơn MVĐ_ĐI là đơn đi đổi (nhãn Đơn đi_Đổi, ghi chú "<mã gốc>-Đổi hàng")
   nhanh-donve MÃ_GỐC      giả Nhanh đã có đơn về (Khách trả lại hàng) của đơn gốc
-  hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn kho kiện NGUYÊN VẸN hôm qua (giả Nhanh); hoan13h-xem = chỉ in
+  hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn MỌI kiện kho đã báo (giả Nhanh); có ngày = chỉ ngày đó; hoan13h-xem = chỉ in
   sp-09 MVĐ <text>        giả kho sửa cột "Sản phẩm" dòng 09 (VD kiện về sai size: "Áo (SO-A4-RIVET-XL) x1")
   tt-09 MVĐ HOÀN THÀNH    giả kho tự ghi cột trạng thái (HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập Nhanh → bot không đụng)
   htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
@@ -53,6 +53,9 @@ HƯỚNG DẪN (mỗi dòng):
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
   kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
+  tem-san TEM MÃ kênh     giả: tem hoàn tra trên sàn ra đơn (13h bot tự tra tem chưa ra đơn)
+  nhanh-cu MÃ kênh SKU [MVĐ] [goc:MÃ] [kho:TÊN]   giả đơn ngoài 14 ngày (bot tra thẳng Nhanh mới thấy)
+  nhanh-qua MÃ SKU        giả đơn có quà tặng kèm (Nhanh để ở "gifts")
   nh-loi <lý do>          lần bot tạo phiếu nhập kho (sau /hangve) kế tiếp dừng
   khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
   lui-ngay-09 N           lùi ngày mọi dòng bảng 09 N ngày (giả kiện nhận hôm qua)
@@ -357,6 +360,35 @@ def _htd_gia(kq, log):   # không bao giờ mở Nhanh thật: đơn nào cũng 
 
 hoan_tu_dong.LAM = _htd_gia
 hoan_tu_dong.tu_ngay = lambda: "2000-01-01"   # sân thử: dữ liệu giả lùi ngày, bỏ mốc 30/11
+TEM_SAN = {}   # tem-san TEM MÃ kênh → sàn tra ra đơn (giả, không mở sàn)
+NH_CU = {}     # nhanh-cu …: đơn ngoài 14 ngày — Nhanh có, cache của bot chưa có (giả tra thẳng Nhanh)
+
+
+def _bo_sung(mas, phien=None):   # giả nhanh.bo_sung_don: lấy từ NH_CU (kèm đơn gốc của đơn đi đổi)
+    p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_)); moi = 0
+    for m in list(mas):
+        k = NH.chuan_ma(m)
+        for o in list(NH_CU.values()):
+            if k and k in (o["id"], o["ma_san"].lower(), o["mvd"].lower()) and o["id"] not in od:
+                od[o["id"]] = o; moi += 1
+                if o.get("goc_doi"):
+                    mas.append(o["goc_doi"])
+    json.dump(od, open(p_, "w"))
+    return moi
+
+
+def _gan_dung(ma):   # giả nhanh.don_gan_dung (không gọi Nhanh thật)
+    k = str(ma or "").upper()
+    bien = [k[:i] + NH._NHAM[c] + k[i + 1:] for i, c in enumerate(k) if c in NH._NHAM]
+    _bo_sung(bien)
+    ra = list({o["id"]: o for o in (NH.don_theo_ma(b) for b in bien) if o}.values())
+    return ra[0] if len(ra) == 1 else None
+
+
+hoan_tu_dong.TRA_TEM = lambda tems: {t: TEM_SAN[t.upper()] for t in tems if t.upper() in TEM_SAN}
+hoan_tu_dong.BO_SUNG = _bo_sung
+hoan_tu_dong.GAN_DUNG = _gan_dung
+hoan_tu_dong.XUAT_RIENG = lambda xuat, gc: (print(f"   (giả Nhanh: phiếu Xuất khác {xuat} · ghi chú {gc})") or "XK-DOI-1")
 don_ve.CHAY = don_ve.chay   # chạy ngay (không tách tiến trình)
 import nhap_hang  # noqa: E402
 nhap_hang.STATE_F = os.path.join(SAN, "nhap_hang.json")
@@ -599,7 +631,32 @@ def dong(line):
                    "goc_doi": "", "tra_tu": goc["id"]}
         json.dump(od, open(p, "w"))
         return print(f"   (Nhanh: đơn về {nid} trả từ đơn {goc['id']})")
-    if cmd == "hoan13h":   # hoan13h [YYYY-MM-DD] → lượt 13h: nhập hoàn kho kiện nguyên vẹn hôm qua (giả Nhanh)
+    if cmd == "tem-san":   # tem-san TEM MÃ_SÀN tiktok|shopee → giả: tra tem trên sàn ra đơn
+        t_, m_, k_ = (rest.split() + ["", "", "tiktok"])[:3]
+        TEM_SAN[t_.upper()] = (m_, k_)
+        return print(f"   (sàn {k_}: tem {t_} → đơn {m_})")
+    if cmd == "nhanh-cu":   # nhanh-cu MÃ kênh SKU[,SKU] [MVĐ] [goc:MÃ_GỐC] [kho:TÊN] → đơn ngoài 14 ngày (cache bot chưa có)
+        a_ = rest.split()
+        ex = dict(x.split(":", 1) for x in a_[3:] if ":" in x)
+        mvd_ = next((x for x in a_[3:] if ":" not in x), "")
+        nid = str(870000000 + len(NH_CU))
+        kn = a_[1]
+        NH_CU[nid] = {"id": a_[0] if kn == "ngoai" else nid, "kenh": kn, "ma_san": "" if kn == "ngoai" else a_[0], "mvd": mvd_,
+                      "dvvc": "", "st": 60, "st_ten": "Thành công", "tao": "2026-10-20 10:00:00", "cap_nhat": "", "gui_dvvc": "",
+                      "kho": ex.get("kho", "KHO TỔNG - CN QUẬN 2").replace("_", " "), "sp": [{"ma": x, "sl": 1} for x in a_[2].split(",")],
+                      "qua": [], "nhan": ["Đơn đi_Đổi"] if ex.get("goc") else [], "goc_doi": ex.get("goc", ""), "tra_tu": ""}
+        if kn == "ngoai":
+            NH_CU[a_[0]] = NH_CU.pop(nid)
+        return print(f"   (Nhanh có đơn cũ {a_[0]} ({kn}) — cache 14 ngày của bot chưa có)")
+    if cmd == "nhanh-qua":   # nhanh-qua MÃ_SÀN SKU → đơn có thêm quà tặng (Nhanh để ở "gifts")
+        m_, q_ = rest.split()[:2]
+        p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_))
+        for o in list(od.values()) + list(NH_CU.values()):
+            if m_ in (o["ma_san"], o["mvd"], o["id"]):
+                o.setdefault("qua", []).append({"ma": q_, "sl": 1})
+        json.dump(od, open(p_, "w"))
+        return print(f"   (Nhanh: đơn {m_} có quà {q_})")
+    if cmd == "hoan13h":   # hoan13h [YYYY-MM-DD] → lượt 13h: nhập hoàn mọi kiện kho đã báo (giả Nhanh)
         return hoan_tu_dong.chay(True, rest.strip() or None)
     if cmd == "hoan13h-xem":
         return hoan_tu_dong.chay(False, rest.strip() or None)

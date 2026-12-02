@@ -1,0 +1,44 @@
+# NHẬP HOÀN 13h — CÁC CA PHẢI LÀM TAY NGÀY 02/12/2026, NAY BOT TỰ LÀM (chủ shop: "đảm bảo các quy trình này tự động hoá hết")
+# 1) đơn ngoài 14 ngày (cache bot chưa có) → tra thẳng Nhanh · 2) đơn có QUÀ TẶNG (RANDOM BOX) · 3) tem TikTok chưa ra đơn → tra sàn
+# 4) kho ghi SKU không "x1" / khác chữ màu (TRANG ↔ WHITE) · 5) kiện ĐỔI hàng: ghi chú gõ nhầm mã gốc + kiện LỖI → đơn về + xuất khác
+# Sân thử: không mở Nhanh / sàn thật.
+nhanh-don
+la kho
+dv-bat 1
+# 1+2) đơn Shopee tạo 07/11 (ngoài 14 ngày) có quà RANDOM BOX, kiện về đủ 3 món
+nhanh-cu 261107NHFD6R4S shopee SW-E1-DOODLE-M,PA-D1-SCAR-M SPXVN06729807463B
+nhanh-qua 261107NHFD6R4S CB-RANDOM-S
+kho: /hoan SPXVN06729807463B
+bam 1
+sp-09 SPXVN06729807463B SCAR DENIM - M (PA-D1-SCAR-M) x1; SWEATER DOODLE SKETCH - M (SW-E1-DOODLE-M) x1; COMBO RANDOM BOX - S (CB-RANDOM-S) x1
+# 3+4) tem TikTok VTPVN… Nhanh không ra đơn, kho gõ SKU không có "x1" → 13h bot tra trên sàn ra đơn 5872…
+nhanh-cu 587217423655077083 tiktok SO-A4-RIVET-S
+tem-san VTPVN9056819272 587217423655077083 tiktok
+kho: /hoan VTPVN9056819272
+bam 1
+sp-09 VTPVN9056819272 SO-A4-RIVET-S (ORBIT RIVET WASHED SHORTS size S)
+# 4) Shopee: kho ghi PRERICH-TRANG-L, Nhanh là PRERICH-WHITE-L → bot hiểu cùng món
+nhanh-cu 261104E83UX8D1 shopee TS-I3-PRERICH-WHITE-L SPXVN06510502694B
+kho: /hoan SPXVN06510502694B
+bam 1
+sp-09 SPXVN06510502694B TS-I3-PRERICH-TRANG-L
+# 5) kiện ĐỔI hàng tem -001, ghi chú đơn đi gõ "2611205509K8FV" (đúng: 261120S509K8FV), kiện LỖI → đơn về + xuất khác
+nhanh-cu 261120S509K8FV shopee JS-E3-07-XL
+nhanh-cu 892135213 ngoai JS-E3-07-L 802871947230 goc:2611205509K8FV
+kho: /hoan 802871947230-001
+bam 2
+tra anh áo đã mặc, hôi
+# KHÔNG ÁP DỤNG: tem sàn cũng không ra đơn → bot báo kho làm tay (không đoán)
+kho: /hoan SPRVN06788895903B
+bam 1
+sp-09 SPRVN06788895903B TS-H1-CIGA-M · CIGARATEE - M x1
+# KHÔNG ÁP DỤNG: kiện nguyên vẹn nhưng SAI SIZE thật (đơn RIVET-L, kiện RIVET-XL) → kho tự xử lý
+nhanh-hoan SPXVN2003 74
+kho: /hoan SPXVN2003
+bam 1
+sp-09 SPXVN2003 ORBIT RIVET WASHED SHORTS - XL (SO-A4-RIVET-XL) x1
+# 13h cùng ngày (chủ shop 02/12: kho báo sáng nay thì 13h làm luôn)
+hoan13h-xem
+hoan13h
+xem SP 09 · HÀNG HOÀN NHẬN
+dv

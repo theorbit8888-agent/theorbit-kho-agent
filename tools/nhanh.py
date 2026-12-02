@@ -169,7 +169,84 @@ def gon_don(o, kenh):
             "st_ten": i.get("statusName") or "", "tao": i.get("createdDateTime") or "",
             "cap_nhat": i.get("updatedDateTime") or "", "gui_dvvc": c.get("sendCarrierDate") or "",
             "kho": (o.get("depot") or {}).get("name") or "",
-            "sp": [{"ma": p.get("code"), "sl": p.get("quantity")} for p in (o.get("products") or [])]}
+            "sp": [{"ma": p.get("code"), "sl": p.get("quantity")} for p in (o.get("products") or [])],
+            # quà tặng kèm (VD COMBO RANDOM BOX): Nhanh để ở "gifts", không ở "products" — kiện trả về có cả quà (dò 02/12/2026)
+            "qua": [{"ma": g.get("code"), "sl": g.get("quantity")} for g in (o.get("gifts") or []) if g.get("code")]}
+
+
+# ---- tra thẳng 1 đơn trên Nhanh (không giới hạn ngày) ------------------------------------------------------------
+# Cache orders.json chỉ có đơn 14 ngày, mà kiện hoàn hay về đơn 20–45 ngày trước (02/12/2026: nhiều đơn tạo 19/10–10/11) →
+# trước đây bot báo "Nhanh chưa thấy đơn" rồi đẩy kho làm tay. Dò 02/12: POST /ecommerce/{tiktok,shopee}/order nhận
+# shopOrderId=<mã sàn>, /order/manage/index nhận id=<ID Nhanh>, mọi kênh nhận carrierCode=<MVĐ> — không cần ngày.
+_NHAM = {"5": "S", "S": "5", "0": "O", "O": "0", "1": "I", "I": "1", "8": "B", "B": "8", "2": "Z", "Z": "2"}
+
+
+def _cac_truy_van(ma):
+    import re
+    k = str(ma or "").strip().lstrip("#")
+    if not k:
+        return []
+    q = []
+    if re.fullmatch(r"[0-9A-Za-z]{12,20}", k) and not re.fullmatch(r"\d{8,10}", k):
+        q += [("tiktok", "shopOrderId", k.upper()), ("shopee", "shopOrderId", k.upper())]
+    if re.fullmatch(r"\d{8,10}", k):
+        q += [("ngoai", "id", k), ("tiktok", "id", k), ("shopee", "id", k)]
+    q += [(kn, "carrierCode", re.sub(r"-\d{3}$", "", k).upper()) for kn in ("ngoai", "tiktok", "shopee")]
+    return q
+
+
+def bo_sung_don(mas, phien=None):
+    """Mã đơn sàn / ID Nhanh / MVĐ mà cache chưa có → tra thẳng Nhanh, ghi THÊM vào orders.json (kèm đơn gốc của đơn đi đổi).
+    → số đơn mới ghi. Lỗi / hết phiên → 0 (không làm hỏng lượt chạy)."""
+    can = [m for m in dict.fromkeys(str(x or "").strip() for x in mas) if m and not don_theo_ma(m)]
+    if not can:
+        return 0
+    dons, moi = orders(), 0
+
+    def tra(p, m):
+        nonlocal moi
+        for kn, k, v in _cac_truy_van(m):
+            try:
+                d = p.call(KENH[kn], page=1, **{k: v})
+            except Exception:
+                continue
+            ra = d.get("result") or []
+            if len(ra) == 1:
+                g = gon_don(ra[0], kn)
+                if g["id"] not in dons:
+                    dons[g["id"]] = g; moi += 1
+                return g
+        return None
+    try:
+        p = phien or Phien().__enter__()
+        try:
+            for m in can:
+                g = tra(p, m)
+                if g and g.get("goc_doi") and not any(g["goc_doi"].lower() in (o["ma_san"].lower(), o["id"]) for o in dons.values()):
+                    tra(p, g["goc_doi"])
+        finally:
+            if phien is None:
+                p.__exit__(None, None, None)
+    except Exception as e:
+        print("nhanh: tra thẳng đơn lỗi", e, flush=True)
+    if moi:
+        _ghi("orders.json", dons)
+    return moi
+
+
+def don_gan_dung(ma, sku=None, phien=None):
+    """Mã đơn gốc CS gõ sai 1 ký tự dễ nhầm trong ghi chú đơn đi đổi (02/12/2026: "2611205509K8FV" đúng là "261120S509K8FV")
+    → thử thay từng ký tự 5↔S, 0↔O, 1↔I, 8↔B, 2↔Z; chỉ nhận khi ra ĐÚNG 1 đơn (và có SKU khách trả nếu đưa). → đơn | None."""
+    k = str(ma or "").strip().upper()
+    bien = [k[:i] + _NHAM[c] + k[i + 1:] for i, c in enumerate(k) if c in _NHAM]
+    if not bien:
+        return None
+    bo_sung_don(bien, phien)
+    ra = [o for o in (don_theo_ma(b) for b in bien) if o]
+    if sku:
+        ra = [o for o in ra if any(str(p.get("ma") or "").upper() == str(sku).upper() for p in (o.get("sp") or []))]
+    ra = list({o["id"]: o for o in ra}.values())
+    return ra[0] if len(ra) == 1 else None
 
 
 def sync(ngay=14):

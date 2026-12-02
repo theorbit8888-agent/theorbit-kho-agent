@@ -34,7 +34,9 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
    👉 Từ 28/11 bot tự ghi cột **"Nhập hoàn Nhanh" ✅** sau lần đồng bộ kế tiếp (không cần đổi tay nữa).
 
 ### 🤖 13h bot tự nhập hoàn kho (chủ shop chốt 30/11/2026 — `tools/hoan_tu_dong.py`)
-- Mỗi ngày **13h**: kiện kho nhận **hôm qua** ở bảng 09, **✅ Nguyên vẹn**, Nhanh chưa nhập → bot làm y kho làm tay:
+- Mỗi ngày **13h**: **MỌI kiện kho đã báo tới lúc đó** ở bảng 09 (cả kiện quét sáng cùng ngày, cả kiện còn sót hôm trước — chủ shop
+  02/12/2026: "cứ 13 giờ phải làm đơn hoàn, đừng kiểu 13 giờ hôm sau mới làm đơn của hôm trước"), **✅ Nguyên vẹn**, Nhanh chưa nhập
+  → bot làm y kho làm tay (chạy tay `chay --send YYYY-MM-DD` = chỉ ngày đó):
   biên bản hôm nay (TikTok **JT Express** / Shopee **SPX Express**, "Nhận HVC hoàn về", ghi chú "NHẬP HÀNG HOÀN NGÀY dd/mm (bot)";
   có rồi thì dùng lại) → ô quét chọn **"ID đơn hàng trên sàn TMĐT"** → mã đơn sàn → **SL khách nhận = SL xuất − SL kiện về**
   (Nhanh hay tự điền SL khách nhận = SL xuất sau khi quét → SL hoàn 0, nên bot luôn tự điền) → kiểm **SL hoàn** từng dòng
@@ -69,7 +71,7 @@ Bảng 09: lọc **Tình trạng = 🔀 Bị tráo hàng**, cột **TRẠNG THÁ
 5. Kênh bán › TikTok › Đơn hàng → tìm đơn …L → tick → Thao tác › **Đổi trạng thái** → **Thành công** = xong phần kho của 1 đơn tráo
    (lời chủ shop: "thao tác trạng thái thành công là hoàn thành 1 đơn tráo hàng").
 6. **Khiếu nại trên sàn: CSKH làm** (ticket HHV), không phải kho/bot.
-Chủ shop chốt 30/11: **bot tự làm bước 1–5 lúc 13h** cho kiện tráo nhận hôm qua; bước 5 chọn **Thành công**; xong ghi
+Chủ shop chốt 30/11: **bot tự làm bước 1–5 lúc 13h** cho kiện tráo kho đã báo tới 13h; bước 5 chọn **Thành công**; xong ghi
 **TRẠNG THÁI = HOÀN THÀNH**. 6 dòng tráo cũ (17–21/11, CHỜ XỬ LÝ) kho đã làm → bot không đụng.
 
 **Tra thêm khi không chắc đơn** (video): Shopee Seller Center › *Đơn Trả hàng/Hoàn tiền hoặc Đơn hủy* › tìm theo tên người mua
@@ -173,3 +175,20 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
   thấy đã khiếu nại tay → chuyển "Chờ sàn trả lời". Kiện **thiếu** vẫn CSKH làm tay như cũ.
 - Form dò trên trang thật 02/12/2026 (mở rồi Hủy, không gửi). Các ca CSKH thắng trước đây: Shopee khiếu nại trong 1 ngày
   (HHV20022); TikTok "từ chối kiện hoàn trả / tranh chấp" (HHV20028, 20029) và "Kháng nghị" (HHV20030).
+
+### 13h: các ca trước phải làm tay, nay bot tự làm (chủ shop 02/12/2026: "đảm bảo các quy trình này sẽ được tự động hoá hết")
+Rút từ 62 kiện ngày 02/12 + 25 kiện ngày 01/12 làm tay trên Nhanh (đối chiếu từng đơn):
+- **Đơn ngoài 14 ngày** (kiện hoàn hay về đơn 20–45 ngày trước): cache bot chỉ 14 ngày → trước báo "Nhanh chưa thấy đơn". Nay 13h
+  tra thẳng Nhanh `shopOrderId` / `id` / `carrierCode` (không cần ngày), ghi thêm vào orders.json — `nhanh.bo_sung_don`.
+- **Tem không ra đơn** (VTPVN…, spxvn… viết thường): 13h tra trên trang Trả hàng của sàn (CHỈ ĐỌC) → ghi sổ mã hoàn + cột "Đơn Nhanh".
+  Sàn cũng không ra (VD SPRVN06788895903B) → kho làm tay.
+- **Quà tặng** (COMBO RANDOM BOX…): Nhanh để ở "gifts", dòng quà trong khung quét KHÔNG có ô SL → bot tính quà là món của đơn,
+  bỏ qua dòng quà khi điền (Nhanh tự theo món chính).
+- **Kho ghi SKU khác chữ màu** (PRERICH-TRANG-L ↔ Nhanh PRERICH-WHITE-L) hoặc thiếu "x1" với đơn 1 cái → bot hiểu cùng món.
+  Khác SIZE thật vẫn là sai món → kho tự xử lý.
+- **"Tự Vận Chuyển"**: Nhanh nhận vào biên bản JT/SPX → không tạo biên bản riêng.
+- **Kiện tráo**: đền bù theo ticket HHV — quá hạn / sàn từ chối → "Không được đền bù", sàn chấp nhận → "Đã đền bù", còn lại "Chưa khiếu nại".
+- **Đơn đổi (-001)**: ghi chú đơn đi gõ nhầm mã gốc (5↔S, 0↔O, 1↔I, 8↔B, 2↔Z) → bot thử từng chữ, nhận khi ra ĐÚNG 1 đơn;
+  đơn gốc ở KHO CỬA HÀNG PN → đơn về đổi kho sang KHO TỔNG Q2 (kiện về Q2); kiện đổi **Không nguyên vẹn** → tạo đơn về rồi
+  **xuất khác** món lỗi (chủ shop chốt 02/12). Tráo / thiếu vẫn không tạo đơn về.
+- Kiện kho báo **trước 13h** → làm ngay lượt 13h cùng ngày; báo **sau 13h** → lượt 13h hôm sau (chủ shop chốt 02/12/2026).
