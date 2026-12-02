@@ -120,7 +120,7 @@ cat > "$CHJ" <<EOF
   <key>StandardErrorPath</key><string>$DIR/logs/cuahang.out</string>
 </dict></plist>
 EOF
-# Nhập hoàn kho TỰ ĐỘNG 13h (chủ shop chốt 30/11/2026): kiện nguyên vẹn kho nhận hôm qua → Nhanh; kiện xấu để nguyên
+# Nhập hoàn kho TỰ ĐỘNG 13h (chủ shop chốt 30/11, 02/12/2026): MỌI kiện kho đã báo tới 13h (cả sáng nay) → Nhanh
 H13=~/Library/LaunchAgents/vn.theorbit.kho-agent.hoan13h.plist
 cat > "$H13" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

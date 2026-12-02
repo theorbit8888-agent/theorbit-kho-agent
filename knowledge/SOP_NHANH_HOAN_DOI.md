@@ -34,7 +34,9 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
    👉 Từ 28/11 bot tự ghi cột **"Nhập hoàn Nhanh" ✅** sau lần đồng bộ kế tiếp (không cần đổi tay nữa).
 
 ### 🤖 13h bot tự nhập hoàn kho (chủ shop chốt 30/11/2026 — `tools/hoan_tu_dong.py`)
-- Mỗi ngày **13h**: kiện kho nhận **hôm qua** ở bảng 09, **✅ Nguyên vẹn**, Nhanh chưa nhập → bot làm y kho làm tay:
+- Mỗi ngày **13h**: **MỌI kiện kho đã báo tới lúc đó** ở bảng 09 (cả kiện quét sáng cùng ngày, cả kiện còn sót hôm trước — chủ shop
+  02/12/2026: "cứ 13 giờ phải làm đơn hoàn, đừng kiểu 13 giờ hôm sau mới làm đơn của hôm trước"), **✅ Nguyên vẹn**, Nhanh chưa nhập
+  → bot làm y kho làm tay (chạy tay `chay --send YYYY-MM-DD` = chỉ ngày đó):
   biên bản hôm nay (TikTok **JT Express** / Shopee **SPX Express**, "Nhận HVC hoàn về", ghi chú "NHẬP HÀNG HOÀN NGÀY dd/mm (bot)";
   có rồi thì dùng lại) → ô quét chọn **"ID đơn hàng trên sàn TMĐT"** → mã đơn sàn → **SL khách nhận = SL xuất − SL kiện về**
   (Nhanh hay tự điền SL khách nhận = SL xuất sau khi quét → SL hoàn 0, nên bot luôn tự điền) → kiểm **SL hoàn** từng dòng
@@ -69,7 +71,7 @@ Bảng 09: lọc **Tình trạng = 🔀 Bị tráo hàng**, cột **TRẠNG THÁ
 5. Kênh bán › TikTok › Đơn hàng → tìm đơn …L → tick → Thao tác › **Đổi trạng thái** → **Thành công** = xong phần kho của 1 đơn tráo
    (lời chủ shop: "thao tác trạng thái thành công là hoàn thành 1 đơn tráo hàng").
 6. **Khiếu nại trên sàn: CSKH làm** (ticket HHV), không phải kho/bot.
-Chủ shop chốt 30/11: **bot tự làm bước 1–5 lúc 13h** cho kiện tráo nhận hôm qua; bước 5 chọn **Thành công**; xong ghi
+Chủ shop chốt 30/11: **bot tự làm bước 1–5 lúc 13h** cho kiện tráo kho đã báo tới 13h; bước 5 chọn **Thành công**; xong ghi
 **TRẠNG THÁI = HOÀN THÀNH**. 6 dòng tráo cũ (17–21/11, CHỜ XỬ LÝ) kho đã làm → bot không đụng.
 
 **Tra thêm khi không chắc đơn** (video): Shopee Seller Center › *Đơn Trả hàng/Hoàn tiền hoặc Đơn hủy* › tìm theo tên người mua
@@ -189,4 +191,4 @@ Rút từ 62 kiện ngày 02/12 + 25 kiện ngày 01/12 làm tay trên Nhanh (đ
 - **Đơn đổi (-001)**: ghi chú đơn đi gõ nhầm mã gốc (5↔S, 0↔O, 1↔I, 8↔B, 2↔Z) → bot thử từng chữ, nhận khi ra ĐÚNG 1 đơn;
   đơn gốc ở KHO CỬA HÀNG PN → đơn về đổi kho sang KHO TỔNG Q2 (kiện về Q2); kiện đổi **Không nguyên vẹn** → tạo đơn về rồi
   **xuất khác** món lỗi (chủ shop chốt 02/12). Tráo / thiếu vẫn không tạo đơn về.
-- Kiện **hàng hoàn kho nhận hôm nay** vẫn để 13h HÔM SAU (kho quét suốt ngày) — 02/12 đã làm tay luôn trong ngày.
+- Kiện kho báo **trước 13h** → làm ngay lượt 13h cùng ngày; báo **sau 13h** → lượt 13h hôm sau (chủ shop chốt 02/12/2026).

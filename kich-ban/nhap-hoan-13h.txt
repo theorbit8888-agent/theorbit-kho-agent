@@ -1,4 +1,4 @@
-# NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11): kiện NGUYÊN VẸN kho nhận hôm qua → bot nhập hoàn kho Nhanh;
+# NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11; 02/12: làm MỌI kiện kho đã báo tới 13h, cả kiện sáng nay) → bot nhập hoàn kho Nhanh;
 # kiện KHÔNG nguyên vẹn để nguyên. Sân thử: không mở Nhanh thật.
 nhanh-don
 la kho
@@ -25,9 +25,9 @@ nhanh-hoan SPXVN2003 74
 kho: /hoan SPXVN2003
 bam 1
 sp-09 SPXVN2003 ORBIT RIVET WASHED SHORTS - XL (SO-A4-RIVET-XL) x1
-# hôm nay: 13h chưa đụng (chỉ kiện HÔM QUA)
+# 13h CÙNG NGÀY: bot làm luôn kiện kho quét sáng nay (chủ shop 02/12: không đợi 13h hôm sau)
 hoan13h-xem
-# qua ngày hôm sau 13h
+# kiện còn sót hôm trước (lùi 1 ngày) vẫn được làm ở lượt 13h kế tiếp
 lui-ngay-09 1
 hoan13h-xem
 # kho đã tự nhập TT1002 trên Nhanh, ghi "HOÀN THÀNH" ở cột trạng thái tự tạo → bot KHÔNG đụng

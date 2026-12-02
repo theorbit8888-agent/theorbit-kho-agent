@@ -37,8 +37,7 @@ nhanh-hoan SPXVN2003 74
 kho: /hoan SPXVN2003
 bam 1
 sp-09 SPXVN2003 ORBIT RIVET WASHED SHORTS - XL (SO-A4-RIVET-XL) x1
-# qua 13h hôm sau
-lui-ngay-09 1
+# 13h cùng ngày (chủ shop 02/12: kho báo sáng nay thì 13h làm luôn)
 hoan13h-xem
 hoan13h
 xem SP 09 · HÀNG HOÀN NHẬN

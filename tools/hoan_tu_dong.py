@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11/2026): kiện hoàn kho nhận HÔM QUA (bảng 09) mà Nhanh chưa nhập →
+"""NHẬP HOÀN KHO TỰ ĐỘNG 13h (chủ shop chốt 30/11/2026; 02/12/2026: "khi nào có đơn hoàn kho chụp báo vô thì cứ 13 giờ phải làm
+đơn hoàn, đừng kiểu 13 giờ hôm sau mới làm đơn của hôm trước"): MỌI kiện hoàn kho đã báo tới lúc chạy (cả kiện quét sáng
+nay, cả kiện còn sót hôm trước) mà Nhanh chưa nhập →
 bot tự nhập hoàn kho trên Nhanh. Kiện thiếu → để nguyên, KHÔNG nhập (giữ khiếu nại HHV).
 Kiện LỖI (Không nguyên vẹn, chủ shop 01/12) → nhập hoàn như thường rồi Xuất nhập kho › Xuất kho loại "Khác" đúng món lỗi,
 ghi chú = MVĐ kiện lỗi (ghi sổ tru_ton để tru_ton.py không trừ lần 2).
 Kiện BỊ TRÁO (video chủ shop 30/11 16:41) → nhập SL MẤT (không cộng tồn) + đền bù "Chưa khiếu nại" → Nhanh tạo đơn
 "<mã sàn>L" → Đổi trạng thái Thành công; CSKH khiếu nại sàn. Làm xong ghi cột TRẠNG THÁI = HOÀN THÀNH.
 
-Phân loại từng dòng 09 (Ngày = hôm qua, ✅ Nguyên vẹn, cột "Nhập hoàn Nhanh" trống):
+Phân loại từng dòng 09 (Ngày ≤ hôm nay, ✅ Nguyên vẹn, cột "Nhập hoàn Nhanh" trống; chạy tay kèm ngày = chỉ ngày đó):
   • Nhanh đã nhập rồi (phiếu nhập trả / đơn trả R / Đã chuyển hoàn) → bỏ qua (nhap_hoan.dong_bo tự ✅)
   • Đơn đổi hàng (tem "-001", đơn đi đổi) → đơn về đổi (don_ve.py; Lưu thật theo công tắc /dondoi_ve bat)
   • Đơn TikTok / Shopee → trang Nhập hoàn kho (SOP mục A), như kho làm tay (dò trên Nhanh thật 30/11/2026):
@@ -122,12 +124,19 @@ def den_bu(r):
     return "Chưa khiếu nại"
 
 
-def _dong_ngay(ngay):
-    """Dòng 09 của ngày `ngay` bot còn phải xem (chưa ghi Nhập hoàn / Đơn về, kho chưa tự ghi trạng thái)."""
+def _trong_luot(r, ngay=None):
+    """Dòng 09 thuộc lượt chạy: ngay=None (lịch 13h) → mọi kiện từ tu_ngay() tới HÔM NAY; có ngày → đúng ngày đó."""
+    d = str(r.get("Ngày") or "")[:10]
+    if not d or not r.get("Người nhận") or d < tu_ngay():
+        return False
+    return d == ngay if ngay else d <= now().strftime("%Y-%m-%d")
+
+
+def _dong_ngay(ngay=None):
+    """Dòng 09 của lượt bot còn phải xem (chưa ghi Nhập hoàn / Đơn về, kho chưa tự ghi trạng thái)."""
     import nhap_hoan as NHH
     return [r for r in TG.rows(TK.HOAN, fresh=True)
-            if str(r.get("Ngày") or "")[:10] == ngay and r.get("Người nhận") and ngay >= tu_ngay()
-            and not (r.get(COT) or r.get("Đơn về Nhanh") or NHH.tt_tay(r))]
+            if _trong_luot(r, ngay) and not (r.get(COT) or r.get("Đơn về Nhanh") or NHH.tt_tay(r))]
 
 
 JS_TT_TEM = r"""async (tems) => { const e = performance.getEntriesByType('resource').map(x => x.name)
@@ -196,7 +205,7 @@ TRA_TEM = tra_tem_san   # sân thử thay bằng hàm giả
 BO_SUNG = NH.bo_sung_don
 
 
-def chuan_bi(ngay):
+def chuan_bi(ngay=None):
     """Trước khi phân loại (chủ shop 02/12/2026 "đảm bảo tự động hoá hết"): (1) tem không ra đơn → tra trên sàn, ghi sổ mã hoàn
     + cột "Đơn Nhanh"; (2) đơn ngoài 14 ngày của cache → tra thẳng Nhanh (kèm đơn gốc của đơn đi đổi). → dòng log."""
     out = []
@@ -228,12 +237,12 @@ def chuan_bi(ngay):
 
 def phan_loai(ngay=None):
     """→ {"san": {"tiktok": {ma_san: {...}}, "shopee": {...}}, "doi": [...], "xau": [...], "da": [...], "tay": [...]}"""
-    ngay = ngay or (now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    hom_nay = now().strftime("%Y-%m-%d")
     import nhap_hoan as NHH
     N = NHH.Nhanh()
-    kq = {"ngay": ngay, "san": {"tiktok": {}, "shopee": {}}, "doi": [], "xau": [], "da": [], "tay": []}
+    kq = {"ngay": ngay or hom_nay, "tat_ca": not ngay, "san": {"tiktok": {}, "shopee": {}}, "doi": [], "xau": [], "da": [], "tay": []}
     for r in TG.rows(TK.HOAN, fresh=True):
-        if str(r.get("Ngày") or "")[:10] != ngay or not r.get("Người nhận") or str(r.get("Ngày") or "")[:10] < tu_ngay():
+        if not _trong_luot(r, ngay):
             continue
         mvd = r.get("MVĐ")
         if r.get(COT) or r.get("Đơn về Nhanh"):
@@ -706,7 +715,7 @@ def chay(send=False, ngay=None):
         print("hoan_tu_dong: đang tắt (canh_bao.json nhap_hoan_tu_dong=false)"); return
     if send:   # tem chưa ra đơn → tra sàn; đơn ngoài 14 ngày → tra thẳng Nhanh (chủ shop 02/12/2026: tự động hoá hết)
         try:
-            for l_ in chuan_bi(ngay or (now() - timedelta(days=1)).strftime("%Y-%m-%d")):
+            for l_ in chuan_bi(ngay):
                 print("hoan_tu_dong:", l_, flush=True)
         except Exception as e:
             print("hoan_tu_dong: chuẩn bị (tra tem / tra đơn) lỗi", str(e)[:200], flush=True)
@@ -760,7 +769,8 @@ def chay(send=False, ngay=None):
     if het:
         L += ["", "<b>⛔ CHƯA LÀM ĐƠN NÀO: phiên Nhanh của bot hết hạn</b> (Chrome của bot đang ở trang đăng nhập). "
                   "Chủ shop gõ <b>/dangnhapnhanh</b> khi ngồi máy chủ, đăng nhập xong thì chạy lại "
-                  f"<code>python3 tools/hoan_tu_dong.py chay --send {kq['ngay']}</code> (kiện ngày {ngay_})."]
+                  + (f"<code>python3 tools/hoan_tu_dong.py chay --send</code> (mọi kiện kho đã báo)." if kq.get("tat_ca") else
+                   f"<code>python3 tools/hoan_tu_dong.py chay --send {kq['ngay']}</code> (kiện ngày {ngay_}).")]
     if ok:
         L += ["", f"<b>{'Đã làm' if send else 'Sẽ làm'} trên Nhanh ({len(ok)} đơn):</b>"] + \
              [f"• {esc(ma)} · {esc(v[1])}" for ma, v in ok[:30]]
@@ -772,8 +782,8 @@ def chay(send=False, ngay=None):
     if loi:
         L += ["", f"<b>⚠️ Kho làm tay ({len(loi)}):</b>"] + [f"• {esc(m)} · {esc(v[1])}" for m, v in loi[:30]]
     if not (ok or kq["xau"] or loi or doi):
-        print(f"hoan_tu_dong: không có kiện nào ngày {ngay_} cần nhập"); return
-    t = KH.the(f"Nhập hoàn kho tự động · kiện ngày {ngay_}", None,
+        print("hoan_tu_dong: không có kiện nào " + ("kho đã báo" if kq.get("tat_ca") else f"ngày {ngay_}") + " cần nhập"); return
+    t = KH.the(f"Nhập hoàn kho tự động · {'mọi kiện kho đã báo tới ' + now().strftime('%H:%M %d/%m') if kq.get('tat_ca') else 'kiện ngày ' + ngay_}", None,
                f"{len([1 for m, _ in ok if m not in la_trao | la_loi])} đơn nguyên vẹn {'đã' if send else 'sẽ'} nhập hoàn"
                + (f", {len([1 for m, _ in ok if m in la_loi])} đơn lỗi {'đã' if send else 'sẽ'} nhập hoàn + xuất khác" if la_loi else "")
                + (f", {len([1 for m, _ in ok if m in la_trao])} đơn tráo {'đã' if send else 'sẽ'} ghi SL mất" if la_trao else "")

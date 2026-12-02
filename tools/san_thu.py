@@ -45,7 +45,7 @@ HƯỚNG DẪN (mỗi dòng):
   nhanh-phieutra MÃ       giả kho nhập hoàn kho / nhập trả trên Nhanh (phiếu nhập trả của đơn gốc)
   nhanh-doidi MVĐ_ĐI MÃ_GỐC [SKU]   giả Nhanh: đơn MVĐ_ĐI là đơn đi đổi (nhãn Đơn đi_Đổi, ghi chú "<mã gốc>-Đổi hàng")
   nhanh-donve MÃ_GỐC      giả Nhanh đã có đơn về (Khách trả lại hàng) của đơn gốc
-  hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn kho kiện NGUYÊN VẸN hôm qua (giả Nhanh); hoan13h-xem = chỉ in
+  hoan13h [YYYY-MM-DD]    lượt 13h: bot nhập hoàn MỌI kiện kho đã báo (giả Nhanh); có ngày = chỉ ngày đó; hoan13h-xem = chỉ in
   sp-09 MVĐ <text>        giả kho sửa cột "Sản phẩm" dòng 09 (VD kiện về sai size: "Áo (SO-A4-RIVET-XL) x1")
   tt-09 MVĐ HOÀN THÀNH    giả kho tự ghi cột trạng thái (HOÀN THÀNH / CHỜ XỬ LÝ = đã nhập Nhanh → bot không đụng)
   htd-loi MÃ_SÀN lý do    lần nhập kế tiếp đơn đó dừng giữa chừng
@@ -656,7 +656,7 @@ def dong(line):
                 o.setdefault("qua", []).append({"ma": q_, "sl": 1})
         json.dump(od, open(p_, "w"))
         return print(f"   (Nhanh: đơn {m_} có quà {q_})")
-    if cmd == "hoan13h":   # hoan13h [YYYY-MM-DD] → lượt 13h: nhập hoàn kho kiện nguyên vẹn hôm qua (giả Nhanh)
+    if cmd == "hoan13h":   # hoan13h [YYYY-MM-DD] → lượt 13h: nhập hoàn mọi kiện kho đã báo (giả Nhanh)
         return hoan_tu_dong.chay(True, rest.strip() or None)
     if cmd == "hoan13h-xem":
         return hoan_tu_dong.chay(False, rest.strip() or None)
