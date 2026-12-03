@@ -728,7 +728,9 @@ def chay(send=False, ngay=None):
                                                     for k in kq["san"] for ma, d in kq["san"][k].items()}
     except NH.CanDangNhap as e:   # hết phiên Nhanh: không đơn nào làm được → 1 dòng rõ ràng + nhắn chủ shop
         het = str(e)
-        ket = {ma: ("loi", "chưa làm: phiên Nhanh hết hạn", "") for k in kq["san"] for ma in kq["san"][k]}
+        # Chưa đăng nhập được Chrome của bot → kho nhập tay: ghi sẵn MÓN từng kiện để làm ngay (03/12/2026)
+        ket = {ma: ("loi", "kho nhập tay (Chrome bot chưa đăng nhập Nhanh): " + ", ".join(f"{s}×{q}" for s, q in d["mon"].items()), "")
+               for k in kq["san"] for ma, d in kq["san"][k].items()}
         try:
             NH.bao_loi(het)
         except Exception:
