@@ -1,0 +1,49 @@
+# KHO TRẢ LỜI THẺ /hoan BẰNG CHỮ (03/12/2026) — trước đây bot báo "⚠️ chưa xử lý được", giờ bot tự ghi bảng 09.
+#   python3 tools/san_thu.py --reset && python3 tools/san_thu.py kich-ban/tra-loi-the-hoan.txt
+nhanh-gia
+nhanh-spthem TS-D2-ARCHIVE-L ARCHIVE TEE - L
+nhanh-spthem PA-C1-ARCHIVE-L ARCHIVE CARGO PANTS - L
+nhanh-spthem JS-E3-07-L DON'T QUIT JERSEY NUMBER 07 - L
+nhanh-spthem JS-E3-07-XL DON'T QUIT JERSEY NUMBER 07 - XL
+nhanh-spthem SO-B2-ESSENTIAL-L Essential Denim Shorts - L
+la kho
+dv-bat 1
+
+# a) Ca thật 10:03: tem TikTok, Nhanh chưa đọc được món → kho trả lời "Đơn về ARCHIVE-L, áo nguyên vẹn"
+#    ARCHIVE-L khớp 2 mã (áo + quần) → đơn của kiện chỉ có áo → bot chọn áo, 13h nhập hoàn đúng món
+nhanh-them 587346736699377122 854173052895 tiktok TS-D2-ARCHIVE-L
+kho: /hoan 854173052895
+bam 1
+tl 2 Đơn về ARCHIVE-L, áo nguyên vẹn
+xem SP 09 · HÀNG HOÀN NHẬN
+
+# b) Ca thật 09:55: kiện ĐỔI -001, đơn gốc 2 món (07-XL + RIVET-M) → trước đây 13h để kho làm tay;
+#    kho trả lời thẻ KẾT QUẢ (sau khi bấm nút) "đơn về JS-E3-07-XL, nguyên vẹn" → 13h tạo đơn về đúng 07-XL
+nhanh-cu 261120S509K8FV shopee JS-E3-07-XL,SO-A4-RIVET-M
+nhanh-cu 894701292 ngoai JS-E3-07-L 802874973002 goc:261120S509K8FV
+kho: /hoan 802874973002-001
+bam 1
+tl 5 Đơn đổi size khách, đơn về JS-E3-07-XL, nguyên vẹn
+
+# c) viết tắt không có trong đơn → bot báo sai món, 13h không nhập
+nhanh-cu 261125ESSENT01 shopee SO-A4-RIVET-L SPXVN0700001
+kho: /hoan SPXVN0700001
+bam 1
+tl 8 đơn về Essential-L
+
+# d) tin ghi tình trạng KHÁC cái đã bấm → bot gửi lại nút, kho bấm mới đổi (không tự đổi)
+tl 8 áo bị lỗi rách
+bam 2
+
+# e) tin không hiểu → bot chỉ mẫu câu
+tl 8 kiện này sao vậy
+
+
+# 13h: a nhập hoàn ARCHIVE-L, b tạo đơn về 07-XL, c sai món → kho làm tay
+hoan13h-xem
+hoan13h
+dv
+# f) KHÔNG ÁP DỤNG: trả lời tin bot có NHIỀU kiện (tin 13h) mà không gõ MVĐ → bot không nhận (như cũ)
+tl 16 ok em
+# g) kiện đã nhập Nhanh → bot không sửa món
+tl 2 đơn về TS-D2-ARCHIVE-L

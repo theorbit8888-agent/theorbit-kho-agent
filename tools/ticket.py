@@ -104,6 +104,7 @@ EXT_TEXT = []   # fn(m) -> True nếu đã nhận tin chữ/ảnh trong chat ri�
 EXT_BAN = []    # fn(uid) -> True nếu người này đang dở phiếu của module khác
 EXT_START = {}  # /start <mã> (nút mở chat riêng) -> fn(m, arg)
 EXT_NHOM = {}   # lệnh -> các biến env nhóm được dùng (vd ("CH_CHAT_ID",)); không khai = mọi nhóm của bot
+EXT_BOT_REPLY = []   # (nhan(m) -> bool, xu_ly(m)): tin chữ TRẢ LỜI tin bot trong nhóm (tra_loi_hoan.py: thẻ /hoan)
 TEN_NHOM = {"CHAT_ID": "Kho hàng về & restock", "TICKET_CHAT_ID": "Đổi trả CS-Kho", "CH_CHAT_ID": "CS & Cửa hàng"}
 
 
@@ -1646,6 +1647,8 @@ def on_update(u):
     par = m.get("reply_to_message")
     if par and f"{chat}:{par['message_id']}" in PEND:
         JOBS.put(u); return True
+    if par and not lenh and any(f(m) for f, _ in EXT_BOT_REPLY):   # kho trả lời thẻ bot bằng chữ → bot tự ghi, không gọi Claude
+        JOBS.put(u); return True
     mg = m.get("media_group_id")
     if mg and lenh in ("/hoan", "/chothoan", "/giao", "/giulai", "/chotca"):
         ALBUM[mg] = (lenh, time.time())
@@ -1728,6 +1731,10 @@ def handle(u):
     par = m.get("reply_to_message")
     if par and f"{chat}:{par['message_id']}" in PEND:
         return on_prompt_reply(m, PEND[f"{chat}:{par['message_id']}"])
+    if par and not text.startswith("/"):
+        for nhan, xu_ly in EXT_BOT_REPLY:
+            if nhan(m):
+                return xu_ly(m)
     parts = text.split(maxsplit=1)
     lenh = chuan_lenh(parts[0]) if text.startswith("/") else ""
     arg = parts[1].strip() if len(parts) > 1 else ""

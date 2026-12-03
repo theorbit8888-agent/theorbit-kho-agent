@@ -16,6 +16,7 @@ HƯỚNG DẪN (mỗi dòng):
   rieng: ...              nhắn riêng với bot
   la cs | la kho | la chu | la la     đổi người đang gõ (CS Mai / Kho Tuấn / Chủ shop / người lạ)
   bam 2                   bấm nút số 2 của tin có nút gần nhất (bam 2 @3 = nút 2 của tin #3)
+  tl N <nội dung>         trả lời (reply) tin bot #N bằng chữ (VD kho trả lời thẻ /hoan: tl 5 đơn về ARCHIVE-L, nguyên vẹn)
   tra <nội dung>          trả lời (reply) tin bot vừa hỏi "trả lời tin này" (tra anh = bằng ảnh, tra video = bằng video)
   anh [chú thích]         gửi 1 ảnh (giả) vào nhóm đang đứng, có thể kèm lệnh: anh /hoan SPX123
   xem <tên bảng>          in dữ liệu 1 bảng (xem = liệt kê các bảng)
@@ -55,6 +56,7 @@ HƯỚNG DẪN (mỗi dòng):
   kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
   tem-san TEM MÃ kênh     giả: tem hoàn tra trên sàn ra đơn (13h bot tự tra tem chưa ra đơn)
   nhanh-cu MÃ kênh SKU [MVĐ] [goc:MÃ] [kho:TÊN]   giả đơn ngoài 14 ngày (bot tra thẳng Nhanh mới thấy)
+  nhanh-spthem SKU Tên    giả Nhanh có thêm 1 mã sản phẩm (thử kho ghi món viết tắt ARCHIVE-L)
   nhanh-qua MÃ SKU        giả đơn có quà tặng kèm (Nhanh để ở "gifts")
   nh-loi <lý do>          lần bot tạo phiếu nhập kho (sau /hangve) kế tiếp dừng
   khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
@@ -366,7 +368,8 @@ NH_CU = {}     # nhanh-cu …: đơn ngoài 14 ngày — Nhanh có, cache của 
 
 def _bo_sung(mas, phien=None):   # giả nhanh.bo_sung_don: lấy từ NH_CU (kèm đơn gốc của đơn đi đổi)
     p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_)); moi = 0
-    for m in list(mas):
+    mas = list(mas)
+    for m in mas:   # lặp cả mã gốc thêm vào cuối (như nhanh.bo_sung_don tra luôn đơn gốc của đơn đi đổi)
         k = NH.chuan_ma(m)
         for o in list(NH_CU.values()):
             if k and k in (o["id"], o["ma_san"].lower(), o["mvd"].lower()) and o["id"] not in od:
@@ -423,6 +426,7 @@ def _nh_chay(dot):
 
 nhap_hang.CHAY = _nh_chay
 import khieu_nai  # noqa: E402
+import tra_loi_hoan  # noqa: E402,F401
 khieu_nai.STATE_F = os.path.join(SAN, "khieu_nai.json")
 khieu_nai.BAT_F = os.path.join(SAN, "khieu_nai_bat")
 KN_SAN = []        # kn-san: yêu cầu trả hàng giả trên sàn
@@ -487,7 +491,8 @@ def gui(text=None, photo=False, reply=None, video=False):
     elif text is not None:
         m["text"] = text
     if reply:
-        m["reply_to_message"] = {"message_id": reply, "from": {"id": 1, "is_bot": True}}
+        m["reply_to_message"] = {"message_id": reply, "from": {"id": 1, "is_bot": True},
+                                 "text": next((t["text"] for t in TIN.values() if t["mid"] == reply), "")}
     chay({"update_id": MID[0], "message": m})
 
 
@@ -542,6 +547,12 @@ def dong(line):
         return print(f"   → giờ đang là {TEN[DANG['uid']]}")
     if cmd == "bam":
         return bam(rest)
+    if cmd == "tl":   # tl 5 đơn về ARCHIVE-L, nguyên vẹn  → trả lời (reply) tin bot #5 bằng chữ
+        so, _, noi = rest.partition(" ")
+        t = TIN.get(int(so)) if so.isdigit() else None
+        if not t:
+            return print("   (không có tin bot số đó)")
+        return gui(noi, reply=t["mid"])
     if cmd == "tra":
         r = CUOI["hoi"].get(str(DANG["chat"]))
         if rest == "anh" or rest.startswith("anh "):
@@ -648,6 +659,12 @@ def dong(line):
         if kn == "ngoai":
             NH_CU[a_[0]] = NH_CU.pop(nid)
         return print(f"   (Nhanh có đơn cũ {a_[0]} ({kn}) — cache 14 ngày của bot chưa có)")
+    if cmd == "nhanh-spthem":   # nhanh-spthem SKU Tên sản phẩm → Nhanh có thêm 1 mã sản phẩm (tồn 10)
+        sku_, _, ten_ = rest.partition(" ")
+        p_ = os.path.join(NH.CACHE, "products.json"); pr = json.load(open(p_))
+        pr[sku_] = {"ten": ten_ or sku_, "co_the_ban": 10, "trong_kho": 10}
+        json.dump(pr, open(p_, "w"))
+        return print(f"   (Nhanh có thêm sản phẩm {sku_})")
     if cmd == "nhanh-qua":   # nhanh-qua MÃ_SÀN SKU → đơn có thêm quà tặng (Nhanh để ở "gifts")
         m_, q_ = rest.split()[:2]
         p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_))
