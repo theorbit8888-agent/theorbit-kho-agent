@@ -23,6 +23,7 @@ import chuyen_kho  # noqa: F401  nhận hàng chuyển kho Q2→PN (nút kc:)
 import nhap_hang  # noqa: F401  /nhaphang: bot tự tạo phiếu nhập kho Nhanh khi /hangve
 import khieu_nai  # noqa: F401  /khieunai /dangnhapsan + nút kn: khiếu nại đơn trả chưa về kho
 import don_ve  # noqa: F401  /dondoi_ve + nút ticket: bot tạo đơn về đổi trên Nhanh (nút dv:)
+import tra_loi_hoan  # noqa: F401  kho trả lời thẻ /hoan bằng chữ ("đơn về ARCHIVE-L, nguyên vẹn") → ghi bảng 09
 import cua_hang  # noqa: F401  CS + cửa hàng: /moca /chi /ketca /bill /goi /note /hoatoc /chotca  việc thủ kho: /hangve /chotdi /chothoan /kiemkho /kho (đăng ký vào ticket)
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
