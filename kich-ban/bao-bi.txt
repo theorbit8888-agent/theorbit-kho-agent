@@ -1,11 +1,12 @@
 # VẬT TƯ ĐÓNG GÓI (chủ shop 03/12/2026): trừ tương đối theo đơn đã gửi (online + đổi đi + cửa hàng), gần hết → nhắn Zalo
+# Máy chủ lên bản là chạy: Zalo BẬT SẴN; SĐT đặt hàng chủ shop nhắn riêng bot (/baobi zalo so), không để Sheet / nhóm.
 #   python3 tools/san_thu.py --reset && python3 tools/san_thu.py kich-ban/bao-bi.txt
 nhanh-gia
 la kho
 # lần đầu: bot tạo bảng 11 + dòng mẫu, ghi mốc đơn cũ (không trừ đơn đã gửi trước đó)
 baobi
 kho: /baobi
-# kho điền tồn, định mức, mức báo (SĐT Zalo KHÔNG để Sheet — chưa cài trên máy chủ thì bot nhắc kho)
+# kho điền tồn, định mức, mức báo
 kho: /baobi kiem túi 12
 kho: /baobi kiem tag 30
 sua-11 Túi đóng gói; Mức báo=10; Số đặt mỗi lần=1000
@@ -18,30 +19,40 @@ nhanh-them 580000000000000093 TT9103 tiktok SO-A4-RIVET-M
 nhanh-st TT9101 59
 nhanh-st TT9102 59
 ch-ban 3
-# chưa bật Zalo tự động → túi còn 12-3 = 9 ≤ 10 → nhắc nhóm Kho kèm tin soạn sẵn; tag 30-(1+2+3)=24; thẻ cào chỉ online 100-2=98
+# CHƯA CÓ SỐ Zalo → túi còn 12-3 = 9 ≤ 10 → tin soạn sẵn vào nhóm Kho + nhắn riêng chủ shop cách cài số
+# tag 30-(1+2+3)=24; thẻ cào chỉ online 100-2=98
 baobi
 kho: /baobi
 # chạy lại: đơn đã trừ không trừ lần 2, vừa nhắc thì chưa nhắc lại
 baobi
-# chủ shop cài SĐT Zalo đặt hàng vào file cài đặt máy chủ, gửi thử rồi bật Zalo; kho báo đã đặt tay; hàng về
-zalo-so 0900000001
+# KHÔNG ÁP DỤNG: chủ shop gõ số trong NHÓM → bot không lưu, bảo nhắn riêng; người kho không cài được số
 la chu
-kho: /baobi zalo thu 0900000009
-kho: /baobi zalo bat
+kho: /baobi zalo so 0900000001
+la kho
+rieng: /baobi zalo so 0900000001
+# chủ shop nhắn riêng bot cài số
+la chu
+rieng: /baobi zalo so 0900000001
+rieng: /baobi zalo
 la kho
 kho: /baobi dadat het
 kho: /baobi nhap túi 1000
-# tag xuống dưới mức báo → bot tự nhắn Zalo
+# tag xuống dưới mức báo → bot tự nhắn Zalo (không cần bật/thử) + lần đầu nhắn riêng chủ shop kiểm đúng người
 kho: /baobi kiem tag 6
 nhanh-st TT9103 59
 baobi
-# KHÔNG ÁP DỤNG: người kho không bật được Zalo; Nhanh API chưa nối → chỉ trừ đơn online
-kho: /baobi zalo bat
+# KHÔNG ÁP DỤNG: Nhanh API chưa nối → chỉ trừ đơn online
 ch-api 0
 ch-ban 5
 baobi
-# gửi Zalo lỗi → đưa tin soạn sẵn vào nhóm Kho
+# máy chủ chưa cấp quyền Trợ năng → tin soạn sẵn vào nhóm Kho + nhắn riêng chủ shop cách sửa
 sua-11 Thẻ cào; Tồn=3
-zalo-loi Zalo chưa đăng nhập
+zalo-loi máy chủ chưa cấp quyền Trợ năng (Accessibility) cho bot
+baobi
+# chủ shop tắt Zalo → chỉ nhắc nhóm Kho, không nhắn riêng chủ shop nữa
+la chu
+rieng: /baobi zalo tat
+la kho
+sua-11 Dây; Tồn=2; Mức báo=5
 baobi
 kho: /baobi

@@ -9,18 +9,21 @@ gần hết thì nhắn Zalo đặt hàng (xưng em, gọi anh).
     Tồn         số đếm thực tế; bot tự trừ dần. Kho đếm lại → sửa thẳng ô này hoặc /baobi kiem
     Mức báo     còn ≤ số này thì đặt hàng; để trống = tự tính đủ dùng 7 ngày
     Số đặt mỗi lần
-• SĐT Zalo người nhận đặt hàng KHÔNG để trong Sheet (chủ shop 03/12): nằm trong file cài đặt máy chủ như token bot —
-  ~/.config/orbit-kho/lark.env dòng ZALO_DAT_HANG=09xxxxxxxx. Mọi vật tư đặt chung 1 số.
+• SĐT Zalo người nhận đặt hàng KHÔNG để trong Sheet / code (chủ shop 03/12): nằm trong file cài đặt máy chủ cạnh token bot
+  ~/.config/orbit-kho/zalo.env (quyền 600) — chủ shop NHẮN RIÊNG bot: /baobi zalo so 09xxxxxxxx (bot tự ghi file).
+  Không có file thì đọc ZALO_DAT_HANG trong lark.env. Mọi vật tư đặt chung 1 số.
   Dòng chưa có Tồn hoặc Định mức → bot bỏ qua (không đoán).
 • Đơn tính (chủ shop chốt): đơn online đã giao ĐVVC (TikTok/Shopee/Web, gồm đơn đi đổi), hoá đơn bán lẻ cửa hàng
   (cần Nhanh Open API). Mỗi đơn / hoá đơn chỉ trừ 1 lần (sổ logs/bao_bi.json). Lần chạy đầu: chỉ ghi mốc, không trừ
   đơn cũ (Tồn kho đếm đã gồm). Đơn trả / đơn về không tính.
 • Chạy: sau mỗi lần đồng bộ Nhanh (nhanh.sau_sync → `bao_bi.py chay --send`).
 • Gần hết → gom theo SĐT Zalo, 1 tin đặt hàng. GỬI ZALO TỰ ĐỘNG: máy chủ gõ phím trên Zalo desktop (đang đăng nhập Zalo
-  của shop): tìm SĐT → mở chat → dán tin → Enter. Có CÔNG TẮC (logs/bao_bi_zalo_bat): chủ shop gửi thử vào SĐT của mình
-  (/baobi zalo thu 09xx…) thấy đúng người, đúng chữ rồi mới /baobi zalo bat. Chưa bật / gửi lỗi → bot đưa tin soạn sẵn
-  vào nhóm Kho để người trực gửi tay. Đã đặt → không nhắc lại trong 3 ngày; kho /baobi nhap … (hàng về) thì xoá mốc.
-Lệnh (nhóm Kho): /baobi · /baobi nhap túi 500 · /baobi kiem tag 320 · /baobi dadat túi|het · chủ shop: /baobi zalo thu SĐT | bat | tat
+  của shop): tìm SĐT → mở chat → dán tin → Enter. BẬT SẴN (chủ shop 03/12: máy chủ lên bản là chạy, không thao tác thêm);
+  chủ shop tắt bằng /baobi zalo tat (file logs/bao_bi_zalo_tat). Lần ĐẦU gửi được → bot nhắn riêng chủ shop kiểm đúng người
+  chưa. Gửi lỗi (chưa có số / chưa cấp quyền Trợ năng / chưa cài Zalo) → tin soạn sẵn vào nhóm Kho cho người trực gửi tay +
+  nhắn riêng chủ shop thiếu gì (mỗi lỗi tối đa 1 lần/ngày). Đã đặt → không nhắc lại 3 ngày; /baobi nhap … (hàng về) xoá mốc.
+Lệnh (nhóm Kho): /baobi · /baobi nhap túi 500 · /baobi kiem tag 320 · /baobi dadat túi|het
+Chủ shop (nhắn riêng bot): /baobi zalo so SĐT · /baobi zalo thu SĐT · /baobi zalo tat | bat
 """
 import json, os, re, subprocess, sys, time, unicodedata
 from datetime import datetime, timedelta
@@ -44,7 +47,8 @@ MAU = [   # dòng mẫu lần đầu — kho sửa lại cho đúng (định m�
 ]
 DA_GUI_ST = {59, 60} | NH.HOAN_ST   # đã rời kho (đang chuyển / thành công / hoàn) → đã đóng gói
 SO = os.path.join(ROOT, "logs", "bao_bi.json")
-CONG_TAC = os.path.join(ROOT, "logs", "bao_bi_zalo_bat")
+CONG_TAC = os.path.join(ROOT, "logs", "bao_bi_zalo_tat")   # có file = chủ shop đã TẮT gửi Zalo
+ENV_F = os.path.expanduser("~/.config/orbit-kho/zalo.env")   # SĐT Zalo đặt hàng (ngoài repo, quyền 600)
 NGAY_TB, NGAY_DU, NGAY_NHAC_LAI = 7, 7, 3
 
 
@@ -83,7 +87,16 @@ def _ghi(st):
 
 
 def zalo_bat():
-    return os.path.exists(CONG_TAC)
+    return not os.path.exists(CONG_TAC)
+
+
+def la_chu(u):
+    return str((u or {}).get("id")) == str(TK.E.get("OWNER_TELE_ID", ""))
+
+
+def bao_chu(text):   # nhắn riêng chủ shop
+    if TK.E.get("OWNER_TELE_ID"):
+        tsend(TK.E["OWNER_TELE_ID"], text)
 
 
 # ---------------- bảng Sheet ----------------
@@ -202,8 +215,33 @@ def _sdt(x):
     return s if 9 <= len(s) <= 11 else ""
 
 
-def sdt_dat():   # SĐT Zalo đặt hàng: file cài đặt máy chủ (lark.env ZALO_DAT_HANG), không để Sheet / code
+def sdt_dat():   # SĐT Zalo đặt hàng: file cài đặt máy chủ (zalo.env, dự phòng lark.env), không để Sheet / code
+    try:
+        for line in open(ENV_F, encoding="utf-8"):
+            if line.startswith("ZALO_DAT_HANG="):
+                return _sdt(line.split("=", 1)[1])
+    except OSError:
+        pass
     return _sdt(TK.E.get("ZALO_DAT_HANG"))
+
+
+def luu_sdt(sdt):
+    os.makedirs(os.path.dirname(ENV_F), exist_ok=True)
+    tmp = ENV_F + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(f"# SĐT Zalo nhận tin đặt vật tư đóng gói (bao_bi.py) — chủ shop đặt bằng /baobi zalo so, {now():%d/%m/%Y %H:%M}\n"
+                 f"ZALO_DAT_HANG={sdt}\n")
+    os.replace(tmp, ENV_F)
+
+
+def _loi_os(err):   # lỗi osascript → câu dễ hiểu
+    e = err or ""
+    if any(k in e for k in ("not allowed", "1002", "-1719", "-25211", "assistive", "Accessibility")):
+        return "máy chủ chưa cấp quyền Trợ năng (Accessibility) cho bot"
+    if "-1728" in e or "-10814" in e or "Can’t get application" in e or "can't get application" in e.lower():
+        return "máy chủ chưa cài Zalo desktop"
+    return e.strip()[-200:]
 
 
 def _chep(text):
@@ -222,13 +260,13 @@ def zalo_gui(sdt, text):
               'delay 3\nkey code 36\ndelay 2.5\nend tell')
         r = subprocess.run(["osascript", "-e", s1], capture_output=True, text=True, timeout=40)
         if r.returncode:
-            return "mở chat lỗi: " + (r.stderr or r.stdout)[-200:]
+            return _loi_os(r.stderr or r.stdout)
         _chep(text)
         s2 = ('tell application "Zalo" to activate\ndelay 0.5\ntell application "System Events"\n'
               'keystroke "v" using command down\ndelay 1\nkey code 36\nend tell')
         r = subprocess.run(["osascript", "-e", s2], capture_output=True, text=True, timeout=30)
         if r.returncode:
-            return "gửi lỗi: " + (r.stderr or r.stdout)[-200:]
+            return _loi_os(r.stderr or r.stdout)
         return ""
     except Exception as e:
         return repr(e)[:200]
@@ -303,7 +341,7 @@ def nhac(rs, send=False):
     for sdt, ds in {sdt_dat(): can}.items():
         tin = tin_dat(ds)
         ds_ten = ", ".join(f"{r.get('Vật tư')} (còn {_n(_so(r.get('Tồn')))})" for r in ds)
-        loi = "máy chủ chưa cài SĐT Zalo đặt hàng (ZALO_DAT_HANG)" if not sdt else "" if zalo_bat() else "chưa bật gửi Zalo tự động"
+        loi = "chưa có SĐT Zalo đặt hàng" if not sdt else "" if zalo_bat() else "chủ shop đang tắt gửi Zalo tự động"
         if send and not loi:
             loi = ZALO_GUI(sdt, tin)
         if not send:
@@ -315,8 +353,22 @@ def nhac(rs, send=False):
             if not loi:
                 _sua(r, {"Đã đặt lúc": luc, "Ghi chú": "đã nhắn Zalo " + luc[5:]})
             st.setdefault("nhac", {})[str(r.get("Vật tư"))] = luc
-        _ghi(st)
         an = "…" + sdt[-3:] if sdt else "?"
+        if not loi and not st.get("zalo_da_gui"):   # lần đầu gửi thật → chủ shop kiểm đúng người
+            st["zalo_da_gui"] = luc
+            bao_chu(f"📲 Em vừa nhắn Zalo đặt vật tư <b>lần đầu</b> tới số {esc(an)}:\n<i>{esc(tin)}</i>\n"
+                    "Anh mở Zalo shop kiểm giúp em tin đã tới đúng người chưa. Sai → nhắn em <code>/baobi zalo tat</code>.")
+        if loi and zalo_bat() and st.get("loi_bao", {}).get(loi) != luc[:10]:   # thiếu gì để gửi → báo chủ shop 1 lần/ngày
+            st.setdefault("loi_bao", {})[loi] = luc[:10]
+            cach = {"chưa có SĐT Zalo đặt hàng": "nhắn riêng em <code>/baobi zalo so 09xxxxxxxx</code>",
+                    "máy chủ chưa cấp quyền Trợ năng (Accessibility) cho bot":
+                        "trên máy chủ mở System Settings › Privacy &amp; Security › Accessibility, bật cho mục bot "
+                        "(python / osascript / Terminal) — máy có hiện bảng hỏi thì bấm cho phép",
+                    "máy chủ chưa cài Zalo desktop": "cài Zalo desktop trên máy chủ và đăng nhập Zalo shop"}.get(
+                        loi, "kiểm Zalo desktop trên máy chủ còn đăng nhập không")
+            bao_chu(f"⚠️ Em chưa nhắn Zalo đặt vật tư được: <b>{esc(loi)}</b>.\nCách sửa: {cach}.\n"
+                    "Tạm thời em đã đưa tin soạn sẵn vào nhóm Kho cho người trực gửi tay.")
+        _ghi(st)
         if not loi:
             t = (f"📦 <b>VẬT TƯ ĐÓNG GÓI SẮP HẾT</b>: {esc(ds_ten)}\n🤖 Bot đã nhắn Zalo đặt hàng (số {esc(an)}):\n"
                  f"<i>{esc(tin)}</i>\nHàng về: <code>/baobi nhap tên SL</code>")
@@ -353,8 +405,8 @@ def xem(rs):
                  + (f" · đã đặt {esc(str(r.get('Đã đặt lúc'))[5:16])}" if r.get("Đã đặt lúc") else ""))
     L.append("Lệnh: <code>/baobi nhap túi 500</code> (hàng về, cộng tồn) · <code>/baobi kiem tag 320</code> (đếm lại)")
     sdt = sdt_dat()
-    L.append("Gửi Zalo tự động: " + ("BẬT" if zalo_bat() else "TẮT (chủ shop: /baobi zalo thu SĐT-của-mình → /baobi zalo bat)")
-             + (f" · số đặt hàng …{sdt[-3:]}" if sdt else " · máy chủ chưa cài SĐT đặt hàng"))
+    L.append("Gửi Zalo đặt hàng tự động: " + ("BẬT" if zalo_bat() else "TẮT")
+             + (f" · số …{sdt[-3:]}" if sdt else " · chưa có số (chủ shop nhắn riêng bot: /baobi zalo so SĐT)"))
     return "\n".join(L)
 
 
@@ -366,24 +418,13 @@ def cmd(m, arg):
     if not a:
         return rep(xem(rs))
     k = _bo_dau(a[0])
-    chu = str(u.get("id")) == str(TK.E.get("OWNER_TELE_ID", ""))
     if k == "zalo":
-        if not chu:
-            return rep("Chỉ chủ shop bật/tắt / gửi thử Zalo.")
-        v = _bo_dau(a[1]) if len(a) > 1 else ""
-        if v == "bat":
-            os.makedirs(os.path.dirname(CONG_TAC), exist_ok=True)
-            open(CONG_TAC, "w").write(f"{TK.ten(u)} {now():%Y-%m-%d %H:%M}\n")
-            return rep("✅ Đã BẬT gửi Zalo đặt vật tư tự động.")
-        if v == "tat":
-            if os.path.exists(CONG_TAC):
-                os.remove(CONG_TAC)
-            return rep("⏸ Đã TẮT gửi Zalo tự động — vật tư sắp hết bot đưa tin soạn sẵn vào nhóm Kho.")
-        if v == "thu" and len(a) > 2 and _sdt(a[2]):
-            loi = ZALO_GUI(_sdt(a[2]), "Tin thử từ bot kho The ORBIT: máy chủ gửi Zalo đặt vật tư đóng gói. Thấy tin này là gửi được.")
-            return rep("✅ Đã gõ gửi tin thử trên Zalo máy chủ. Kiểm Zalo số đó: đúng người, đúng chữ → <code>/baobi zalo bat</code>."
-                       if not loi else f"❌ Gửi thử lỗi: {esc(loi)}")
-        return rep("Dùng: <code>/baobi zalo thu SĐT</code> · <code>/baobi zalo bat</code> · <code>/baobi zalo tat</code>")
+        if not la_chu(u):
+            return rep("Chỉ chủ shop cài / bật / tắt Zalo đặt hàng.")
+        if len(a) > 1 and _bo_dau(a[1]) == "so":
+            return rep("🔒 Số Zalo đặt hàng anh nhắn riêng em nha: mở chat riêng với bot rồi gõ <code>/baobi zalo so SĐT</code> "
+                       "(số không lưu khi gõ trong nhóm). Tin vừa rồi anh xoá giúp em.")
+        return zalo(a, u, rep)
     if k == "dadat" and len(a) >= 2:
         ra = [r for r in rs if thap(r)] if _bo_dau(" ".join(a[1:])) in ("het", "tat ca") else tim(rs, " ".join(a[1:]))
         if not ra:
@@ -412,7 +453,47 @@ def cmd(m, arg):
                "<code>/baobi dadat túi</code>")
 
 
+def zalo(a, u, rep):   # /baobi zalo … (chủ shop)
+    v = _bo_dau(a[1]) if len(a) > 1 else ""
+    so = _sdt("".join(a[2:])) if len(a) > 2 else ""
+    if v == "so":
+        if not so:
+            return rep("Dùng: <code>/baobi zalo so 09xxxxxxxx</code> (SĐT Zalo người nhận đặt vật tư).")
+        cu = sdt_dat()
+        luu_sdt(so)
+        return rep(f"✅ Đã lưu số Zalo đặt hàng …{so[-3:]}" + (f" (thay số cũ …{cu[-3:]})" if cu and cu != so else "")
+                   + " vào file cài đặt máy chủ. Vật tư sắp hết em sẽ tự nhắn số này"
+                   + ("." if zalo_bat() else " khi anh bật lại: <code>/baobi zalo bat</code>."))
+    if v == "bat":
+        if os.path.exists(CONG_TAC):
+            os.remove(CONG_TAC)
+        return rep("✅ Đã BẬT gửi Zalo đặt vật tư tự động." + ("" if sdt_dat() else " Còn thiếu số: <code>/baobi zalo so SĐT</code>."))
+    if v == "tat":
+        os.makedirs(os.path.dirname(CONG_TAC), exist_ok=True)
+        open(CONG_TAC, "w").write(f"{TK.ten(u)} {now():%Y-%m-%d %H:%M}\n")
+        return rep("⏸ Đã TẮT gửi Zalo tự động — vật tư sắp hết em đưa tin soạn sẵn vào nhóm Kho. Bật lại: <code>/baobi zalo bat</code>.")
+    if v == "thu" and so:
+        loi = ZALO_GUI(so, "Tin thử từ bot kho The ORBIT: máy chủ gửi Zalo đặt vật tư đóng gói. Thấy tin này là gửi được.")
+        return rep(f"✅ Em đã gõ gửi tin thử tới Zalo …{so[-3:]}. Anh kiểm số đó nhận đúng chữ chưa." if not loi
+                   else f"❌ Gửi thử lỗi: {esc(loi)}")
+    sdt = sdt_dat()
+    return rep("Zalo đặt vật tư: " + ("BẬT" if zalo_bat() else "TẮT") + (f" · số …{sdt[-3:]}" if sdt else " · chưa có số")
+               + "\n<code>/baobi zalo so SĐT</code> · <code>/baobi zalo thu SĐT</code> · <code>/baobi zalo tat</code> | <code>bat</code>")
+
+
+def cmd_rieng(m, arg):   # nhắn riêng bot: chỉ chủ shop, chỉ phần Zalo (số đặt hàng không lộ trong nhóm)
+    chat, u = m["chat"]["id"], m.get("from") or {}
+    rep = lambda s: tsend(chat, s, reply_to=m["message_id"])  # noqa: E731
+    a = arg.split()
+    if not la_chu(u):
+        return rep("/baobi dùng trong nhóm Kho.")
+    if not a or _bo_dau(a[0]) != "zalo":
+        a = ["zalo"] + ([] if not a else a)
+    return zalo(a, u, rep)
+
+
 TK.EXT_CMDS["/baobi"] = cmd
+TK.EXT_PRIV["/baobi"] = cmd_rieng
 TK.EXT_NHOM["/baobi"] = ("CHAT_ID",)
 
 if __name__ == "__main__":

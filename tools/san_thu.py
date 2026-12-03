@@ -59,7 +59,6 @@ HƯỚNG DẪN (mỗi dòng):
   nhanh-spthem SKU Tên    giả Nhanh có thêm 1 mã sản phẩm (thử kho ghi món viết tắt ARCHIVE-L)
   baobi                   như sau mỗi lần đồng bộ Nhanh: trừ vật tư đóng gói theo đơn mới gửi, gần hết → nhắn Zalo (giả)
   ch-ban N | ch-api 0|1   giả cửa hàng có 1 hoá đơn bán lẻ N món | Nhanh API có/chưa nối
-  zalo-so SĐT             giả máy chủ cài SĐT Zalo đặt vật tư (ZALO_DAT_HANG trong lark.env)
   zalo-loi <lý do>        lần gửi Zalo đặt vật tư kế tiếp lỗi
   sua-11 Tên; Cột=giá trị giả kho sửa bảng 11 · BAO BÌ ĐÓNG GÓI
   nhanh-qua MÃ SKU        giả đơn có quà tặng kèm (Nhanh để ở "gifts")
@@ -434,7 +433,8 @@ import khieu_nai  # noqa: E402
 import tra_loi_hoan  # noqa: E402,F401
 import bao_bi  # noqa: E402
 bao_bi.SO = os.path.join(SAN, "bao_bi.json")
-bao_bi.CONG_TAC = os.path.join(SAN, "bao_bi_zalo_bat")
+bao_bi.CONG_TAC = os.path.join(SAN, "bao_bi_zalo_tat")
+bao_bi.ENV_F = os.path.join(SAN, "zalo.env")   # KHÔNG đụng ~/.config/orbit-kho
 BB = {"ch": {}, "api": True, "zalo_loi": ""}   # hoá đơn bán lẻ giả · có Nhanh API không · lần gửi Zalo kế tiếp lỗi
 
 
@@ -700,9 +700,6 @@ def dong(line):
     if cmd == "ch-api":   # ch-api 0|1 → Nhanh Open API (đọc hoá đơn cửa hàng) có / không
         BB["api"] = rest.strip() != "0"
         return print("   (Nhanh API: " + ("có" if BB["api"] else "chưa nối") + ")")
-    if cmd == "zalo-so":   # zalo-so SĐT → giả chủ shop đã cài ZALO_DAT_HANG trong lark.env máy chủ
-        TK.E["ZALO_DAT_HANG"] = rest.strip()
-        return print(f"   (lark.env: ZALO_DAT_HANG={rest.strip()})")
     if cmd == "zalo-loi":   # zalo-loi <lý do> → lần gửi Zalo kế tiếp lỗi
         BB["zalo_loi"] = rest or "lỗi giả"
         return print("   (lần gửi Zalo kế tiếp sẽ lỗi)")
