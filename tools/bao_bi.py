@@ -8,7 +8,9 @@ gần hết thì nhắn Zalo đặt hàng (xưng em, gọi anh).
     Áp dụng     "tất cả" | "online" (đơn sàn/web + đơn đổi đi) | "cửa hàng" (hoá đơn bán lẻ)
     Tồn         số đếm thực tế; bot tự trừ dần. Kho đếm lại → sửa thẳng ô này hoặc /baobi kiem
     Mức báo     còn ≤ số này thì đặt hàng; để trống = tự tính đủ dùng 7 ngày
-    Số đặt mỗi lần, Zalo đặt hàng (SĐT người nhận đặt hàng)
+    Số đặt mỗi lần
+• SĐT Zalo người nhận đặt hàng KHÔNG để trong Sheet (chủ shop 03/12): nằm trong file cài đặt máy chủ như token bot —
+  ~/.config/orbit-kho/lark.env dòng ZALO_DAT_HANG=09xxxxxxxx. Mọi vật tư đặt chung 1 số.
   Dòng chưa có Tồn hoặc Định mức → bot bỏ qua (không đoán).
 • Đơn tính (chủ shop chốt): đơn online đã giao ĐVVC (TikTok/Shopee/Web, gồm đơn đi đổi), hoá đơn bán lẻ cửa hàng
   (cần Nhanh Open API). Mỗi đơn / hoá đơn chỉ trừ 1 lần (sổ logs/bao_bi.json). Lần chạy đầu: chỉ ghi mốc, không trừ
@@ -31,9 +33,9 @@ import nhanh as NH
 esc, tsend = TK.esc, TK.tsend
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BANG = "11 · BAO BÌ ĐÓNG GÓI"
-COLS = ["Vật tư", "Đơn vị", "Tính theo", "Định mức", "Áp dụng", "Tồn", "Mức báo", "Số đặt mỗi lần", "Zalo đặt hàng",
+COLS = ["Vật tư", "Đơn vị", "Tính theo", "Định mức", "Áp dụng", "Tồn", "Mức báo", "Số đặt mỗi lần",
         "Dùng TB/ngày", "Còn đủ (ngày)", "Đã đặt lúc", "Cập nhật", "Ghi chú"]
-MAU = [   # dòng mẫu lần đầu — kho sửa lại cho đúng (định mức, áp dụng), điền Tồn + SĐT
+MAU = [   # dòng mẫu lần đầu — kho sửa lại cho đúng (định mức, áp dụng), điền Tồn
     {"Vật tư": "Túi đóng gói", "Đơn vị": "cái", "Tính theo": "đơn", "Định mức": 1, "Áp dụng": "tất cả"},
     {"Vật tư": "Tag mác", "Đơn vị": "cái", "Tính theo": "sản phẩm", "Định mức": 1, "Áp dụng": "tất cả"},
     {"Vật tư": "Thẻ cào", "Đơn vị": "cái", "Tính theo": "đơn", "Định mức": 1, "Áp dụng": "tất cả"},
@@ -200,6 +202,10 @@ def _sdt(x):
     return s if 9 <= len(s) <= 11 else ""
 
 
+def sdt_dat():   # SĐT Zalo đặt hàng: file cài đặt máy chủ (lark.env ZALO_DAT_HANG), không để Sheet / code
+    return _sdt(TK.E.get("ZALO_DAT_HANG"))
+
+
 def _chep(text):
     subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=True, env=dict(os.environ, LANG="en_US.UTF-8"), timeout=10)
 
@@ -293,14 +299,11 @@ def nhac(rs, send=False):
     can = [r for r in rs if thap(r) and not _da_dat_gan(r)]
     if not can:
         return []
-    nhom = {}
-    for r in can:
-        nhom.setdefault(_sdt(r.get("Zalo đặt hàng")), []).append(r)
     out = []
-    for sdt, ds in nhom.items():
+    for sdt, ds in {sdt_dat(): can}.items():
         tin = tin_dat(ds)
         ds_ten = ", ".join(f"{r.get('Vật tư')} (còn {_n(_so(r.get('Tồn')))})" for r in ds)
-        loi = "chưa có SĐT Zalo đặt hàng trong bảng" if not sdt else "" if zalo_bat() else "chưa bật gửi Zalo tự động"
+        loi = "máy chủ chưa cài SĐT Zalo đặt hàng (ZALO_DAT_HANG)" if not sdt else "" if zalo_bat() else "chưa bật gửi Zalo tự động"
         if send and not loi:
             loi = ZALO_GUI(sdt, tin)
         if not send:
@@ -318,9 +321,8 @@ def nhac(rs, send=False):
             t = (f"📦 <b>VẬT TƯ ĐÓNG GÓI SẮP HẾT</b>: {esc(ds_ten)}\n🤖 Bot đã nhắn Zalo đặt hàng (số {esc(an)}):\n"
                  f"<i>{esc(tin)}</i>\nHàng về: <code>/baobi nhap tên SL</code>")
         else:
-            link = f"https://zalo.me/{sdt}" if sdt else ""
             t = (f"📦 <b>VẬT TƯ ĐÓNG GÓI SẮP HẾT</b>: {esc(ds_ten)}\n⚠️ Bot chưa gửi Zalo được ({esc(loi)}) → người trực "
-                 + (f'<a href="{link}">mở Zalo số {esc(an)}</a>' if link else "nhắn người đặt hàng")
+                 + (f"mở Zalo người đặt hàng (số {esc(an)})" if sdt else "nhắn người đặt hàng")   # không đưa đủ số vào nhóm
                  + f", gửi tin dưới:\n<code>{esc(tin)}</code>\nĐặt xong: <code>/baobi dadat tên</code> (hoặc <code>/baobi dadat het</code>)"
                  " để bot không nhắc lại · hàng về: <code>/baobi nhap tên SL</code>")
         if TK.E.get("CHAT_ID"):
@@ -350,7 +352,9 @@ def xem(rs):
                  + (f" · ~{esc(con)} ngày" if con not in ("", None) else "")
                  + (f" · đã đặt {esc(str(r.get('Đã đặt lúc'))[5:16])}" if r.get("Đã đặt lúc") else ""))
     L.append("Lệnh: <code>/baobi nhap túi 500</code> (hàng về, cộng tồn) · <code>/baobi kiem tag 320</code> (đếm lại)")
-    L.append("Gửi Zalo tự động: " + ("BẬT" if zalo_bat() else "TẮT (chủ shop: /baobi zalo thu SĐT-của-mình → /baobi zalo bat)"))
+    sdt = sdt_dat()
+    L.append("Gửi Zalo tự động: " + ("BẬT" if zalo_bat() else "TẮT (chủ shop: /baobi zalo thu SĐT-của-mình → /baobi zalo bat)")
+             + (f" · số đặt hàng …{sdt[-3:]}" if sdt else " · máy chủ chưa cài SĐT đặt hàng"))
     return "\n".join(L)
 
 
