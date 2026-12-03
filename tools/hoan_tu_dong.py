@@ -678,11 +678,25 @@ def doi_hang(kq, send):
             goc = GAN_DUNG(o["goc_doi"])
             goc_sua = (goc or {}).get("ma_san") or (goc or {}).get("id")
         sp = (goc or {}).get("sp") or []
-        if len(sp) != 1:
-            out.append(("tay", r.get("MVĐ"), "đơn đổi: đơn gốc nhiều món / chưa thấy đơn gốc → kho chọn món (/dondoi_ve)"))
+        kho = mon_kien(r)[0] if "kho ghi" in str(r.get("Sản phẩm") or "").partition("‖")[2] else []
+        if kho:   # 03/12/2026: kho trả lời thẻ /hoan "đơn về <món>" (tra_loi_hoan.py) → dùng đúng món kho ghi
+            co = {_sku(x.get("ma")) for x in sp}
+            if len(kho) != 1 or kho[0][1] != 1:
+                out.append(("tay", r.get("MVĐ"), "đơn đổi: kho ghi nhiều món / nhiều cái → kho làm /dondoi_ve"))
+                continue
+            if co and _sku_gan(kho[0][0], co) not in co:
+                out.append(("tay", r.get("MVĐ"), f"đơn đổi: kho ghi đơn về {kho[0][0]} nhưng đơn gốc gồm {', '.join(sorted(co))} "
+                                                 "→ kho kiểm lại rồi làm /dondoi_ve"))
+                continue
+            sku = _sku_gan(kho[0][0], co) if co else kho[0][0]
+        elif len(sp) != 1:
+            out.append(("tay", r.get("MVĐ"), "đơn đổi: đơn gốc nhiều món / chưa thấy đơn gốc → kho trả lời thẻ /hoan "
+                                             "\"đơn về <mẫu-size>\" hoặc làm /dondoi_ve"))
             continue
+        else:
+            sku = sp[0]["ma"]
         loi = "không nguyên" in str(r.get("Tình trạng") or "").lower()   # chủ shop 02/12: đổi + lỗi → đơn về rồi xuất khác
-        g, ly = DV.kiem(r.get("MVĐ"), sp[0]["ma"], 1, goc_sua=goc_sua, cho_loi=loi)
+        g, ly = DV.kiem(r.get("MVĐ"), sku, 1, goc_sua=goc_sua, cho_loi=loi)
         if ly:
             out.append(("tay", r.get("MVĐ"), "đơn đổi: " + re.sub(r"<[^>]+>", "", ly)))
             continue

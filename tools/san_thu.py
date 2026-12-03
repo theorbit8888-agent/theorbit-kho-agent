@@ -16,6 +16,7 @@ HƯỚNG DẪN (mỗi dòng):
   rieng: ...              nhắn riêng với bot
   la cs | la kho | la chu | la la     đổi người đang gõ (CS Mai / Kho Tuấn / Chủ shop / người lạ)
   bam 2                   bấm nút số 2 của tin có nút gần nhất (bam 2 @3 = nút 2 của tin #3)
+  tl N <nội dung>         trả lời (reply) tin bot #N bằng chữ (VD kho trả lời thẻ /hoan: tl 5 đơn về ARCHIVE-L, nguyên vẹn)
   tra <nội dung>          trả lời (reply) tin bot vừa hỏi "trả lời tin này" (tra anh = bằng ảnh, tra video = bằng video)
   anh [chú thích]         gửi 1 ảnh (giả) vào nhóm đang đứng, có thể kèm lệnh: anh /hoan SPX123
   xem <tên bảng>          in dữ liệu 1 bảng (xem = liệt kê các bảng)
@@ -55,6 +56,11 @@ HƯỚNG DẪN (mỗi dòng):
   kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
   tem-san TEM MÃ kênh     giả: tem hoàn tra trên sàn ra đơn (13h bot tự tra tem chưa ra đơn)
   nhanh-cu MÃ kênh SKU [MVĐ] [goc:MÃ] [kho:TÊN]   giả đơn ngoài 14 ngày (bot tra thẳng Nhanh mới thấy)
+  nhanh-spthem SKU Tên    giả Nhanh có thêm 1 mã sản phẩm (thử kho ghi món viết tắt ARCHIVE-L)
+  baobi                   như sau mỗi lần đồng bộ Nhanh: trừ vật tư đóng gói theo đơn mới gửi, gần hết → nhắn Zalo (giả)
+  ch-ban N | ch-api 0|1   giả cửa hàng có 1 hoá đơn bán lẻ N món | Nhanh API có/chưa nối
+  zalo-loi <lý do>        lần gửi Zalo đặt vật tư kế tiếp lỗi
+  sua-11 Tên; Cột=giá trị giả kho sửa bảng 11 · BAO BÌ ĐÓNG GÓI
   nhanh-qua MÃ SKU        giả đơn có quà tặng kèm (Nhanh để ở "gifts")
   nh-loi <lý do>          lần bot tạo phiếu nhập kho (sau /hangve) kế tiếp dừng
   khieunai                lượt đọc sàn 10h: kiện chưa về kho → hỏi kho → khiếu nại
@@ -366,7 +372,8 @@ NH_CU = {}     # nhanh-cu …: đơn ngoài 14 ngày — Nhanh có, cache của 
 
 def _bo_sung(mas, phien=None):   # giả nhanh.bo_sung_don: lấy từ NH_CU (kèm đơn gốc của đơn đi đổi)
     p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_)); moi = 0
-    for m in list(mas):
+    mas = list(mas)
+    for m in mas:   # lặp cả mã gốc thêm vào cuối (như nhanh.bo_sung_don tra luôn đơn gốc của đơn đi đổi)
         k = NH.chuan_ma(m)
         for o in list(NH_CU.values()):
             if k and k in (o["id"], o["ma_san"].lower(), o["mvd"].lower()) and o["id"] not in od:
@@ -423,6 +430,28 @@ def _nh_chay(dot):
 
 nhap_hang.CHAY = _nh_chay
 import khieu_nai  # noqa: E402
+import tra_loi_hoan  # noqa: E402,F401
+import bao_bi  # noqa: E402
+bao_bi.SO = os.path.join(SAN, "bao_bi.json")
+bao_bi.CONG_TAC = os.path.join(SAN, "bao_bi_zalo_tat")
+bao_bi.ENV_F = os.path.join(SAN, "zalo.env")   # KHÔNG đụng ~/.config/orbit-kho
+BB = {"ch": {}, "api": True, "zalo_loi": ""}   # hoá đơn bán lẻ giả · có Nhanh API không · lần gửi Zalo kế tiếp lỗi
+
+
+def _bb_ban_le(tu, den):   # giả hoá đơn bán lẻ cửa hàng (không gọi Nhanh)
+    return dict(BB["ch"]) if BB["api"] else None
+
+
+def _bb_zalo(sdt, text):   # KHÔNG BAO GIỜ gõ phím Zalo thật
+    if BB["zalo_loi"]:
+        loi, BB["zalo_loi"] = BB["zalo_loi"], ""
+        return loi
+    print(f"   📲 [Zalo giả → số …{sdt[-3:]}]\n      " + text.replace("\n", "\n      "))
+    return ""
+
+
+bao_bi.BAN_LE = _bb_ban_le
+bao_bi.ZALO_GUI = _bb_zalo
 khieu_nai.STATE_F = os.path.join(SAN, "khieu_nai.json")
 khieu_nai.BAT_F = os.path.join(SAN, "khieu_nai_bat")
 KN_SAN = []        # kn-san: yêu cầu trả hàng giả trên sàn
@@ -487,7 +516,8 @@ def gui(text=None, photo=False, reply=None, video=False):
     elif text is not None:
         m["text"] = text
     if reply:
-        m["reply_to_message"] = {"message_id": reply, "from": {"id": 1, "is_bot": True}}
+        m["reply_to_message"] = {"message_id": reply, "from": {"id": 1, "is_bot": True},
+                                 "text": next((t["text"] for t in TIN.values() if t["mid"] == reply), "")}
     chay({"update_id": MID[0], "message": m})
 
 
@@ -542,6 +572,12 @@ def dong(line):
         return print(f"   → giờ đang là {TEN[DANG['uid']]}")
     if cmd == "bam":
         return bam(rest)
+    if cmd == "tl":   # tl 5 đơn về ARCHIVE-L, nguyên vẹn  → trả lời (reply) tin bot #5 bằng chữ
+        so, _, noi = rest.partition(" ")
+        t = TIN.get(int(so)) if so.isdigit() else None
+        if not t:
+            return print("   (không có tin bot số đó)")
+        return gui(noi, reply=t["mid"])
     if cmd == "tra":
         r = CUOI["hoi"].get(str(DANG["chat"]))
         if rest == "anh" or rest.startswith("anh "):
@@ -648,6 +684,34 @@ def dong(line):
         if kn == "ngoai":
             NH_CU[a_[0]] = NH_CU.pop(nid)
         return print(f"   (Nhanh có đơn cũ {a_[0]} ({kn}) — cache 14 ngày của bot chưa có)")
+    if cmd == "nhanh-spthem":   # nhanh-spthem SKU Tên sản phẩm → Nhanh có thêm 1 mã sản phẩm (tồn 10)
+        sku_, _, ten_ = rest.partition(" ")
+        p_ = os.path.join(NH.CACHE, "products.json"); pr = json.load(open(p_))
+        pr[sku_] = {"ten": ten_ or sku_, "co_the_ban": 10, "trong_kho": 10}
+        json.dump(pr, open(p_, "w"))
+        return print(f"   (Nhanh có thêm sản phẩm {sku_})")
+    if cmd == "baobi":   # như sau mỗi lần đồng bộ Nhanh: trừ vật tư đóng gói theo đơn mới gửi, gần hết → nhắn Zalo (giả)
+        for x in bao_bi.chay(True):
+            print("   " + x)
+        return
+    if cmd == "ch-ban":   # ch-ban SỐ_SP → giả cửa hàng vừa có 1 hoá đơn bán lẻ SỐ_SP món
+        BB["ch"][f"ch:{len(BB['ch']) + 1}"] = int(rest or 1)
+        return print(f"   (cửa hàng: hoá đơn bán lẻ {rest or 1} món)")
+    if cmd == "ch-api":   # ch-api 0|1 → Nhanh Open API (đọc hoá đơn cửa hàng) có / không
+        BB["api"] = rest.strip() != "0"
+        return print("   (Nhanh API: " + ("có" if BB["api"] else "chưa nối") + ")")
+    if cmd == "zalo-loi":   # zalo-loi <lý do> → lần gửi Zalo kế tiếp lỗi
+        BB["zalo_loi"] = rest or "lỗi giả"
+        return print("   (lần gửi Zalo kế tiếp sẽ lỗi)")
+    if cmd == "sua-11":   # sua-11 Túi đóng gói; Tồn=120; Zalo đặt hàng=0900000001 → giả kho sửa bảng 11
+        ten_, _, cot = rest.partition(";")
+        r_ = next((r for r in TG.rows(bao_bi.BANG, fresh=True) if r.get("Vật tư") == ten_.strip()), None)
+        if not r_:
+            return print("   (không thấy dòng đó)")
+        f_ = dict(x.strip().split("=", 1) for x in cot.split(";") if "=" in x)
+        TG.kho("update", table=TG.sname(bao_bi.BANG), id=r_["_id"], fields=f_)
+        TG._CACHE.pop(TG.sname(bao_bi.BANG), None)
+        return print(f"   (bảng 11: {ten_.strip()} ← {f_})")
     if cmd == "nhanh-qua":   # nhanh-qua MÃ_SÀN SKU → đơn có thêm quà tặng (Nhanh để ở "gifts")
         m_, q_ = rest.split()[:2]
         p_ = os.path.join(NH.CACHE, "orders.json"); od = json.load(open(p_))
