@@ -35,6 +35,7 @@ MO_TA = {
     "/dubao": "Dự báo hết hàng",
     "/tonghoploi": "Tổng hợp hàng lỗi / thiếu / tráo",
     "/nhanh": "Dữ liệu Nhanh cập nhật lúc nào",
+    "/baobi": "Vật tư đóng gói: tồn, hàng về, đã đặt",
     # ticket
     "/tk": "Mở ticket đổi / trả / hoàn / sự cố",
     "/doi": "Đổi hàng sau giao",

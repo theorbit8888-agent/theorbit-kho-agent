@@ -1,0 +1,46 @@
+# VẬT TƯ ĐÓNG GÓI (chủ shop 03/12/2026): trừ tương đối theo đơn đã gửi (online + đổi đi + cửa hàng), gần hết → nhắn Zalo
+#   python3 tools/san_thu.py --reset && python3 tools/san_thu.py kich-ban/bao-bi.txt
+nhanh-gia
+la kho
+# lần đầu: bot tạo bảng 11 + dòng mẫu, ghi mốc đơn cũ (không trừ đơn đã gửi trước đó)
+baobi
+kho: /baobi
+# kho điền tồn, định mức, mức báo, SĐT Zalo
+kho: /baobi kiem túi 12
+kho: /baobi kiem tag 30
+sua-11 Túi đóng gói; Mức báo=10; Số đặt mỗi lần=1000; Zalo đặt hàng=0900000001
+sua-11 Tag mác; Mức báo=5; Số đặt mỗi lần=2000; Zalo đặt hàng=0900000001
+sua-11 Thẻ cào; Áp dụng=online; Tồn=100; Mức báo=5
+# 3 đơn online rời kho (1 đơn combo 2 món) + 1 hoá đơn cửa hàng 3 món
+nhanh-them 580000000000000091 TT9101 tiktok SO-A4-RIVET-L
+nhanh-them 580000000000000092 TT9102 shopee CB-RIVETREDLINE-ML
+nhanh-them 580000000000000093 TT9103 tiktok SO-A4-RIVET-M
+nhanh-st TT9101 59
+nhanh-st TT9102 59
+ch-ban 3
+# chưa bật Zalo tự động → túi còn 12-3 = 9 ≤ 10 → nhắc nhóm Kho kèm tin soạn sẵn; tag 30-(1+2+3)=24; thẻ cào chỉ online 100-2=98
+baobi
+kho: /baobi
+# chạy lại: đơn đã trừ không trừ lần 2, vừa nhắc thì chưa nhắc lại
+baobi
+# chủ shop gửi thử rồi bật Zalo; kho báo đã đặt tay; hàng về
+la chu
+kho: /baobi zalo thu 0900000009
+kho: /baobi zalo bat
+la kho
+kho: /baobi dadat het
+kho: /baobi nhap túi 1000
+# tag xuống dưới mức báo → bot tự nhắn Zalo
+kho: /baobi kiem tag 6
+nhanh-st TT9103 59
+baobi
+# KHÔNG ÁP DỤNG: người kho không bật được Zalo; Nhanh API chưa nối → chỉ trừ đơn online
+kho: /baobi zalo bat
+ch-api 0
+ch-ban 5
+baobi
+# gửi Zalo lỗi → đưa tin soạn sẵn vào nhóm Kho
+sua-11 Thẻ cào; Tồn=3; Zalo đặt hàng=0900000002
+zalo-loi Zalo chưa đăng nhập
+baobi
+kho: /baobi

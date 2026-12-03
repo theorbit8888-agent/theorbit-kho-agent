@@ -519,6 +519,11 @@ def sau_sync():
                         "hoatoc", "--send"], timeout=120)
     except Exception as e:
         print("nhac hoa toc loi:", e)
+    try:   # vật tư đóng gói: trừ theo đơn đã gửi, gần hết thì nhắn Zalo đặt hàng (chủ shop 03/12, bao_bi.py)
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "bao_bi.py"),
+                        "chay", "--send"], timeout=300)
+    except Exception as e:
+        print("bao bi loi:", e)
     try:   # sổ huỷ sau in / yêu cầu hoàn lên Sheet (chủ shop 14/11)
         subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "so_sheet.py"),
                         "dongbo"], timeout=300)
