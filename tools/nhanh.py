@@ -34,7 +34,35 @@ class CanDangNhap(Exception):
 
 # ======================= trình duyệt =======================
 
+CDP = os.environ.get("NHANH_CDP", "http://127.0.0.1:9333")
+
+
+class _NoiSan:
+    """Bọc context của Chrome chạy sẵn (chủ shop tự đăng nhập, qua được 'xác minh con người'): close() không đóng Chrome."""
+    def __init__(self, ctx):
+        self._c = ctx
+
+    def __getattr__(self, k):
+        return getattr(self._c, k)
+
+    def close(self):
+        pass
+
+
+def _cdp_san(pw):
+    """Chrome thường mở bằng tools/chrome_bot.sh (cổng 9333, hồ sơ riêng của bot) → nối vào đó. Không có thì None."""
+    try:
+        import urllib.request
+        urllib.request.urlopen(CDP + "/json/version", timeout=2).read()
+        return _NoiSan(pw.chromium.connect_over_cdp(CDP).contexts[0])
+    except Exception:
+        return None
+
+
 def _ctx(pw, headless):
+    c = _cdp_san(pw)
+    if c is not None:   # 03/12/2026: Chrome do Playwright mở bị Nhanh chặn "xác minh con người" → dùng Chrome thường chạy sẵn
+        return c
     os.makedirs(PROFILE, exist_ok=True)
     return pw.chromium.launch_persistent_context(
         PROFILE, channel="chrome", headless=headless, locale="vi-VN", viewport={"width": 1400, "height": 900},
