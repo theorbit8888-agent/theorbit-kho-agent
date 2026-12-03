@@ -1435,6 +1435,9 @@ def giai_lech(lech, g):
     return con, "; ".join(T)
 
 
+NHAN_SO = {False: "CÓ THỂ BÁN (đã trừ hàng đang giao + đang giữ; hàng đóng gói khu riêng không đếm)", True: "tồn trong kho"}
+
+
 def kiemkho(m, arg):
     chat, who = m["chat"]["id"], ten(m.get("from"))
     dot = f"KK{m['message_id']}"
@@ -1472,9 +1475,14 @@ def kiemkho(m, arg):
         sku = sku_of(mau, size)
         if len(nums) == 1:  # chỉ ghi số đếm → lấy tồn TRONG KHO (Q2) từ Nhanh, đọc lại ngay
             p = prods.get(sku.upper()) or prods.get(sku)
-            col = "trong_kho_pn" if pn else "trong_kho"
-            nhanh = None if p is None or p.get(col) is None else int(p[col] or 0)
+            col = "trong_kho_pn" if pn else "dem_duoc"   # 03/12/2026: hàng đóng gói chờ giao để KHU RIÊNG → so với "Có thể bán" (đã trừ đang giao + đang giữ)
+            v_ = None if p is None else p.get(col)
+            if v_ is None and p is not None and not pn:
+                v_ = p.get("co_the_ban")   # bản lưu cũ / phòng thử chưa có dem_duoc → "Có thể bán" là cùng số
+            nhanh = None if v_ is None else int(v_ or 0)
             thuc = nums[0]
+            if not pn and sku.upper() in G:
+                G[sku.upper()]["cho"] = []   # đơn chờ giao đã nằm trong "đang giữ" → không trừ lần 2
         else:
             nhanh, thuc = nums[0], nums[1]
         lech = None if nhanh is None else thuc - nhanh
@@ -1497,7 +1505,7 @@ def kiemkho(m, arg):
     TG.kho("add", table=TG.sname(KIEM), rows=rows)
     TG._CACHE.pop(TG.sname(KIEM), None)
     t = (f"🔢 <b>KIỂM KHO {ten_kho}</b> {datetime.now():%d/%m} · {esc(who)} · {len(rows)} SKU · lệch {lech_n}"
-         + (f" · <b>chưa rõ {con_n}</b>" if lech_n else "") + (f"\n<i>Tồn Nhanh kho {ten_kho} đọc lúc {esc(luc)}</i>" if luc else "")
+         + (f" · <b>chưa rõ {con_n}</b>" if lech_n else "") + (f"\n<i>Nhanh = {NHAN_SO[bool(pn)]} kho {ten_kho}, đọc lúc {esc(luc)}</i>" if luc else "")
          + "\n" + "\n".join(L))
     if any(G[s]["chac"] for s in G):
         t += "\n\n↩️ Kiện hoàn đã nhận mà Nhanh chưa nhập trả → <b>nhập trả trên Nhanh</b> (KHÔNG điều chỉnh tồn, kẻo cộng 2 lần)."
