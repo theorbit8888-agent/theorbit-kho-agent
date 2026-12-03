@@ -121,9 +121,15 @@ def products():
                             "co_the_ban": _so(inv.get("available")), "dang_giao": _so(inv.get("shipping")),
                             "giu": _so(inv.get("holding")), "loi": _so(inv.get("damaged")),
                             "ton_tat_ca": _so(tong.get("remain")), "co_the_ban_tat_ca": _so(tong.get("available"))}
+        # SỐ ĐẾM TRÊN KỆ (kho chốt 03/12/2026: hàng đã đóng gói chờ shipper để KHU RIÊNG, không đếm) = remain − đang giao − đang giữ
+        # = "Có thể bán" của web Nhanh. Kiểm kho so số đếm với số này.
+        prods[x["code"]]["dem_duoc"] = (_so(inv.get("available")) if inv.get("available") is not None
+                                        else (None if ton is None else ton - giao - (_so(inv.get("holding")) or 0)))
         pn = next((d for d in tong.get("depots") or [] if str(d.get("id")) == KHO_PN), {})   # kho cửa hàng PN (NVBH kiểm)
         r_pn = _so(pn.get("remain"))
         prods[x["code"]]["trong_kho_pn"] = 0 if r_pn is None else r_pn - (_so(pn.get("shipping")) or 0)
+        prods[x["code"]]["dem_duoc_pn"] = (_so(pn.get("available")) if pn.get("available") is not None
+                                           else (0 if r_pn is None else r_pn - (_so(pn.get("shipping")) or 0) - (_so(pn.get("holding")) or 0)))
         if x.get("combos"):   # combo CB-…: tồn tính theo SP con, bán combo = bán SP con
             prods[x["code"]]["combo"] = [{"ma": c.get("code"), "sl": _so(c.get("quantity")) or 1} for c in x["combos"] if c.get("code")]
     return prods
