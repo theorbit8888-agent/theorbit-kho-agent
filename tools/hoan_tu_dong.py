@@ -321,6 +321,18 @@ def _cho(page, ms=1200):
     page.wait_for_timeout(ms)
 
 
+def _chon_o(o, nhan):
+    """Chọn 1 ô <select> trong hộp Thêm biên bản. Từ 04/12/2026 Nhanh điền sẵn + KHOÁ ô "Loại biên bản" (Nhận HVC hoàn
+    về) và "Biên bản sàn" (Biên bản Tiktok/Shopee) → select_option chờ ô mở khoá 30s rồi lỗi (lượt 13h 04/12 kẹt cả
+    loạt). Ô đã đúng thì bỏ qua; khoá mà sai thì dừng, không tạo biên bản sai."""
+    hien = (o.evaluate("s => s.selectedIndex < 0 ? '' : s.options[s.selectedIndex].text") or "").strip()
+    if hien == nhan:
+        return
+    if o.is_disabled():
+        raise Dung(f"ô trong hộp Thêm biên bản bị Nhanh khoá ở '{hien}', cần '{nhan}' — không tạo")
+    o.select_option(label=nhan)
+
+
 # Tên hãng đúng như ô "Hãng vận chuyển" trong bảng Thêm biên bản (Nhanh 01/12/2026). Nhanh CHỈ cho nhập đơn vào biên
 # bản CÙNG hãng với đơn ("Đơn hàng thuộc hãng vận chuyển khác") → đơn Shopee đi GHN/VNPost cần biên bản GHN/VNPost riêng.
 HANG = ["Viettel Post", "Giaohangnhanh", "Giao hàng tiết kiệm", "Tự Vận Chuyển", "Ahamove", "Việt Nam Post", "JT Express",
@@ -382,8 +394,8 @@ def bien_ban(page, k, log, hang=None):
         m.locator("input.fakeInput").first.click(); _cho(page, 800)
         page.locator(".dropOptions:visible .item", has_text=KHO_TEN).first.click(); _cho(page, 600)
         ss = m.locator("select")
-        ss.nth(0).select_option(label=s["hang"]); ss.nth(1).select_option(label="Nhận HVC hoàn về")
-        ss.nth(2).select_option(label=s["bb"])
+        for i, nhan in enumerate((s["hang"], "Nhận HVC hoàn về", s["bb"])):
+            _chon_o(ss.nth(i), nhan)
         m.locator("textarea").first.fill(f"NHẬP HÀNG HOÀN NGÀY {dd} (bot)")
         m.locator("button.btn-success").first.click(); _cho(page, 2500)
         page.reload(wait_until="domcontentloaded"); _cho(page, 3000)

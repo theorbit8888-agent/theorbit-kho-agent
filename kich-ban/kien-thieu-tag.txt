@@ -1,0 +1,19 @@
+# Kiện hoàn THIẾU hàng → bot tag thẳng nhân viên kho Tùng, Lợi (chủ shop chốt 07/12/2026). Kiện tráo / lỗi KHÔNG tag.
+# Tên lấy ở knowledge/canh_bao.json "kien_thieu_tag"; sân thử không có ca.json nên tên in đậm (máy chủ có id thì ping thật).
+nhanh-gia
+la kho
+# a) ÁP DỤNG: kho chọn ➖ Thiếu hàng → tin nhóm Kho + thẻ nhóm Đổi trả có dòng "📣 Kho xử lý kiện thiếu: Tùng, Lợi"
+kho: /hoan GIA000004
+bam 4
+tra anh
+# a2) kho gửi đủ ảnh + ghi chú → tin "đã lưu" vẫn tag Tùng, Lợi (ticket còn mở, chờ khiếu nại sàn)
+tra thiếu 1 áo Redline M, trong kiện chỉ có túi rỗng
+# b) KHÔNG ÁP DỤNG: kiện TRÁO → bot tự khiếu nại, không có dòng tag Tùng, Lợi
+kho: /hoan GIA000005
+bam 3
+# c) KHÔNG ÁP DỤNG: kiện LỖI → ticket đóng, không tag
+kho: /hoan GIA000002
+bam 2
+# d) KHÔNG ÁP DỤNG: kiện nguyên vẹn → không tag
+kho: /hoan GIA000001
+bam 1
