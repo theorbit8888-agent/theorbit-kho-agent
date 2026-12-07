@@ -119,5 +119,26 @@
     "Tùng",
     "Lợi"
   ],
+  "bien_ban": {
+    "_ghi_chu": "Biên bản việc bị bỏ không xử lý (chủ shop chốt 07/12/2026, tools/bien_ban.py). phat = tiền 1 biên bản; cộng thêm cột Tổng chi phí shop của ticket. Kho soát 18:05, CS soát cuối ca 16:00 và 22:00. TRIỆT ĐỂ (chủ shop 07/12/2026): lap_lai_ngay: 1 = việc đã có biên bản mà hôm sau vẫn treo thì lập tiếp lần 2, 3… mỗi ngày tới khi xử lý xong (N = cách N ngày; 0 = 1 việc chỉ 1 biên bản); chi phí xử lý chỉ cộng ở lần 1; chủ shop huỷ biên bản mới nhất = dừng lập tiếp việc đó. don_chua_di_ngay = số ngày nhìn lùi tìm đơn đã in chưa giao. bo_buoc = bước ticket không tính (chờ chủ shop / chờ bên ngoài). nguon: false = tắt nguồn đó. khung_cs chỉ dùng khi ca.json không có khung CSKH. Bật lập thật: /bienban bat.",
+    "phat": 50000,
+    "lap_lai_ngay": 1,
+    "don_chua_di_ngay": 7,
+    "khung_cs": {
+      "Ca 1": "10-16",
+      "Ca 2": "16-22"
+    },
+    "bo_buoc": [
+      "Chờ duyệt",
+      "Chờ sàn trả lời",
+      "Chờ ĐVVC trả lời"
+    ],
+    "nguon": {
+      "ticket": true,
+      "nhap_hoan": true,
+      "huy_sau_in": true,
+      "don_chua_di": true
+    }
+  },
   "_ghi_chu_kien_thieu_tag": "Kiện hoàn THIẾU hàng: bot tag thẳng các nhân viên kho này để xử lý (chủ shop chốt 07/12/2026). Tên phải trùng tên trong ca.json \"nguoi\" (hoặc trùng chữ cuối, duy nhất) thì mới ping được; [] = tắt."
 }

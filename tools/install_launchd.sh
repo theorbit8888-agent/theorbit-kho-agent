@@ -169,6 +169,41 @@ cat > "$NHN" <<EOF
   <key>StandardErrorPath</key><string>$DIR/logs/nhanh-3p.out</string>
 </dict></plist>
 EOF
+# BIÊN BẢN 50k (chủ shop chốt 07/12/2026): soát việc bị bỏ không xử lý — KHO 18:05 (sau đối soát 18h), CS cuối ca 16:00 và 22:00.
+# Mặc định XEM TRƯỚC (chỉ nhắn chủ shop); chủ shop gõ /bienban bat thì bot mới tự lập + báo nhóm. Python thuần, không gọi Claude.
+BBK=~/Library/LaunchAgents/vn.theorbit.kho-agent.bienban-kho.plist
+cat > "$BBK" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.theorbit.kho-agent.bienban-kho</string>
+  <key>ProgramArguments</key><array>
+    <string>$DIR/.venv/bin/python</string><string>$DIR/tools/bien_ban.py</string><string>kho</string><string>--send</string>
+  </array>
+  <key>WorkingDirectory</key><string>$DIR</string>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>5</integer></dict>
+  <key>StandardOutPath</key><string>$DIR/logs/bien_ban.out</string>
+  <key>StandardErrorPath</key><string>$DIR/logs/bien_ban.out</string>
+</dict></plist>
+EOF
+BBC=~/Library/LaunchAgents/vn.theorbit.kho-agent.bienban-cs.plist
+cat > "$BBC" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.theorbit.kho-agent.bienban-cs</string>
+  <key>ProgramArguments</key><array>
+    <string>$DIR/.venv/bin/python</string><string>$DIR/tools/bien_ban.py</string><string>cs</string><string>--send</string>
+  </array>
+  <key>WorkingDirectory</key><string>$DIR</string>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>$DIR/logs/bien_ban.out</string>
+  <key>StandardErrorPath</key><string>$DIR/logs/bien_ban.out</string>
+</dict></plist>
+EOF
 if grep -q "NHANH_ACCESS_TOKEN=." ~/.config/orbit-kho/nhanh_api.env 2>/dev/null; then
   launchctl unload "$NHN" 2>/dev/null || true; launchctl load "$NHN"
 fi
@@ -181,5 +216,5 @@ if [ ! -f "$DIR/logs/.bat_mac_dinh_0212" ]; then
   echo "Đã bật: bot gửi khiếu nại sàn thật + lưu đơn về đổi thật (tắt: /khieunai tat, /dondoi_ve tat)"
 fi
 # job đọc Nhanh ($NH) chỉ bật sau khi đăng nhập Nhanh (nhanh.py login tự bật)
-for p in "$PLIST" "$NHAC" "$TK" "$KF" "$CHJ" "$H13" "$KN"; do launchctl unload "$p" 2>/dev/null || true; launchctl load "$p"; done
+for p in "$PLIST" "$NHAC" "$TK" "$KF" "$CHJ" "$H13" "$KN" "$BBK" "$BBC"; do launchctl unload "$p" 2>/dev/null || true; launchctl load "$p"; done
 echo "Đã bật listener + cảnh báo 9h + ticket 9:05 + việc kho 9:02/10:15/12:00 đối soát shipper/17:00/17:30 kiểm kho/18:00 + nhập hoàn kho 13h. Log: $DIR/logs/listener.out, nhac.out, ticket-nhac.out, flow.out"

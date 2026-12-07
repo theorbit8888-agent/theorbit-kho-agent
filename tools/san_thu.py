@@ -74,6 +74,9 @@ HƯỚNG DẪN (mỗi dòng):
   hoan-lui-ngay MVĐ N     lùi ngày nhận của dòng 09 N ngày (thử nhắc nhập hoàn)
   tk-tre                  nhắc ticket quá hạn từng bước (như lịch 10/14/18h)
   tk-lui ID GIỜ           lùi mốc vào bước hiện tại của ticket N giờ (thử nhắc quá hạn)
+  ca-gia                  nạp lịch ca giả hôm nay + 3 ngày tới: CSKH ca 10–16h = CS Mai, ca 16–22h = CS Lan; Kho = Kho Tuấn
+  bb kho | bb cs HH:MM    chạy 1 lượt soát biên bản (kho 18h; cs cuối ca: bb cs 16:00 hoặc bb cs 22:00);
+                          thêm +1 / +2 = giả lượt soát của ngày mai / ngày kia (bb kho +1, bb cs 16:00 +2)
   hoatoc-lui V-ID PHÚT    lùi thẻ hoả tốc đổi size N phút rồi chạy nhắc "chưa đổi size"
   # ...                   ghi chú, bỏ qua
 Dòng nhiều dòng (dán mẫu): kết thúc dòng bằng \\ để nối dòng sau.
@@ -430,6 +433,9 @@ def _nh_chay(dot):
 
 nhap_hang.CHAY = _nh_chay
 import khieu_nai  # noqa: E402
+import bien_ban  # noqa: E402
+bien_ban.BAT_F = os.path.join(SAN, "bien_ban_bat")     # công tắc /bienban bat|tat riêng sân thử
+bien_ban.LICH_CA = os.path.join(SAN, "ca.json")        # lịch ca giả (lệnh ca-gia)
 import tra_loi_hoan  # noqa: E402,F401
 import bao_bi  # noqa: E402
 bao_bi.SO = os.path.join(SAN, "bao_bi.json")
@@ -825,6 +831,26 @@ def dong(line):
         return print(f"   (09: {ma} lùi {n} ngày)")
     if cmd == "tk-tre":      # như lịch 10/14/18h: ticket quá hạn từng bước (canh_bao.json ticket_han_gio)
         TK.nhac_tre(send=True)
+        return
+    if cmd == "ca-gia":      # lịch ca giả hôm nay cho lượt soát biên bản
+        ng_ = [time.strftime("%Y-%m-%d", time.localtime(time.time() + i * 86400)) for i in range(4)]   # hôm nay + 3 ngày
+        json.dump({"khung": {"CSKH": {"Ca 1": "10-16", "Ca 2": "16-22"}, "Kho": {"Ca kho": "8-18"}},
+                   "lich": {"CSKH": {n: {"Ca 1": ["CS Mai"], "Ca 2": ["CS Lan"]} for n in ng_},
+                            "Kho": {n: {"Ca kho": ["Kho Tuấn"]} for n in ng_}},
+                   "nguoi": {"CS Mai": 11, "Kho Tuấn": 22, "CS Lan": 33}}, open(bien_ban.LICH_CA, "w"), ensure_ascii=False)
+        return print("   (lịch ca giả: CSKH Ca 1 = CS Mai, Ca 2 = CS Lan · Kho = Kho Tuấn)")
+    if cmd == "bb":          # bb kho | bb cs HH:MM → 1 lượt soát biên bản
+        a_ = rest.split()
+        from datetime import datetime as _dt
+        from datetime import timedelta as _td
+        luc_ = _dt.now()
+        for x_ in a_[1:]:
+            if x_.startswith("+"):        # +1 = giả lượt soát của ngày mai, +2 = ngày kia
+                luc_ += _td(days=int(x_[1:]))
+            else:
+                h_, mi_ = (int(y) for y in x_.split(":"))
+                luc_ = luc_.replace(hour=h_, minute=mi_)
+        bien_ban.soat(a_[0], luc=luc_, send=True)
         return
     if cmd == "tk-lui":      # tk-lui ID GIỜ → lùi mốc "vào bước hiện tại" của ticket (thử nhắc quá hạn)
         tid, gio = rest.split()
