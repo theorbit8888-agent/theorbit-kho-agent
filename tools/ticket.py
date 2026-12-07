@@ -160,6 +160,32 @@ def duyet_ids():
             if x.strip()}
 
 
+def tag_thieu(v=None):
+    """Kiện hoàn THIẾU hàng → tag thẳng nhân viên kho phụ trách (chủ shop 07/12/2026: "ping tag trực tiếp nhân viên kho").
+    Tên: knowledge/canh_bao.json "kien_thieu_tag". Id Telegram: ca.json "nguoi" (đúng tên, hoặc DUY NHẤT 1 người có chữ cuối
+    tên trùng); chưa có id → in đậm tên (không ping được). v = tình trạng kiện: khác "➖ Thiếu hàng" → ""."""
+    if v is not None and v != XAU[2]:
+        return ""
+    try:
+        ten_ = json.load(open(os.path.join(ROOT, "knowledge", "canh_bao.json"), encoding="utf-8")).get("kien_thieu_tag") or []
+    except Exception:
+        ten_ = []
+    if not ten_:
+        return ""
+    try:
+        ng = json.load(open(os.path.expanduser(os.environ.get("ORBIT_LICH_CA", "~/orbit-runtime/lich/ca.json")))).get("nguoi") or {}
+    except Exception:
+        ng = {}
+
+    def _id(t):
+        if ng.get(t):
+            return ng[t]
+        c = {i for k, i in ng.items() if i and k.split() and k.split()[-1].lower() == t.split()[-1].lower()}
+        return c.pop() if len(c) == 1 else None
+    return "📣 Kho xử lý kiện thiếu: " + ", ".join(
+        f'<a href="tg://user?id={i}">{esc(t)}</a>' if i else f"<b>{esc(t)}</b>" for t, i in ((t, _id(t)) for t in ten_))
+
+
 def phi():
     return int(E.get("PHI_SHIP") or 25000)
 
@@ -1320,7 +1346,8 @@ def on_prompt_reply(m, p):
                 ly = KN.tu_trao(r)
             refresh(r, f"🔗 Gắn mã đơn {esc(t)} → " + ("🤖 bot đang khiếu nại sàn (kiện tráo)." if not ly else
                        f"bot chưa khiếu nại ({esc(ly)}) — kho bổ sung ảnh + video mở kiện." if "thiếu" in ly
-                       else "kho khiếu nại trên sàn, xong bấm nút trên thẻ."), True)
+                       else "kho khiếu nại trên sàn, xong bấm nút trên thẻ."
+                       + ((" " + tag_thieu(r.get("Tình trạng hàng hoàn"))) if tag_thieu(r.get("Tình trạng hàng hoàn")) else "")), True)
 
 
 # ======================= lệnh =======================
@@ -1502,14 +1529,16 @@ def hoan_le(cq, rid, k):
           + ("→ Hàng lỗi: KHÔNG khiếu nại sàn (chủ shop 02/12). 13h bot nhập hoàn + xuất khác món lỗi." if loi
              else "→ Kiện TRÁO: kho trả lời tin bên dưới bằng ảnh + VIDEO mở kiện, bot tự khiếu nại sàn." if trao and row.get("Mã đơn")
              else "→ Khiếu nại trên sàn (kèm video mở kiện + video đóng gói), xong bấm nút dưới." if row.get("Mã đơn")
-             else "→ Nhanh chưa ra đơn: CS tìm đơn rồi bấm 🔗 Gắn mã đơn trên thẻ ở nhóm Đổi trả."),
+             else "→ Nhanh chưa ra đơn: CS tìm đơn rồi bấm 🔗 Gắn mã đơn trên thẻ ở nhóm Đổi trả.")
+          + (("\n" + tag_thieu(v)) if tag_thieu(v) else ""),
           btns(row) if row.get("Mã đơn") and not loi else None)
     ro = f"Nhanh: đơn {row['Mã đơn']}" if row.get("Mã đơn") else "chưa rõ đơn"
     refresh(row, f"📥 Kho nhận kiện hoàn <b>{esc(v)}</b>, {esc(ro)} → "
                  + ("hàng lỗi: không khiếu nại sàn, ticket đóng" if loi
                     else "bot tự khiếu nại sàn khi kho gửi đủ ảnh + video mở kiện" if trao and row.get("Mã đơn")
                     else "kho khiếu nại trên sàn (kèm video mở kiện), xong bấm nút trên thẻ" if row.get("Mã đơn")
-                    else "CS tìm đơn rồi bấm 🔗 Gắn mã đơn"), True)
+                    else "CS tìm đơn rồi bấm 🔗 Gắn mã đơn")
+                 + ((" · " + tag_thieu(v)) if tag_thieu(v) else ""), True)
     if not row.get("Mã đơn") and not loi:
         for u2 in duyet_ids():
             tsend(u2, f"⚠️ <b>Hàng hoàn {esc(v)}</b> ({esc(ro)})\n\n" + card(row))
@@ -1583,7 +1612,8 @@ def on_lech(m, p):
             else "Kho khiếu nại trên sàn (kèm video mở kiện + video đóng gói) rồi bấm <b>⚠️ Đã khiếu nại trên sàn</b> trên thẻ."
             if r.get("Trạng thái") == "Chờ khiếu nại sàn" else
             "CS tìm đơn rồi bấm 🔗 Gắn mã đơn trên thẻ." if r.get("Trạng thái") == "Chờ CS gắn đơn" else "CS/chủ shop xử lý tiếp.")
-    tsend(chat, f"✅ {esc(r['ID'])}: đã lưu ảnh + chi tiết lệch. {tiep}", reply_to=m["message_id"])
+    tt = tag_thieu(r.get("Tình trạng hàng hoàn")) if r.get("Trạng thái") not in DONG else ""
+    tsend(chat, f"✅ {esc(r['ID'])}: đã lưu ảnh + chi tiết lệch. {tiep}" + (f"\n{tt}" if tt else ""), reply_to=m["message_id"])
     refresh(r, f"📝 Lệch: {esc(r.get('Chi tiết lệch'))} ({esc(who)})", True)
     for q in duyet_ids():
         tsend(q, f"📝 <b>{esc(r['ID'])}</b> kho báo lệch: {esc(r.get('Chi tiết lệch'))}\n\n" + card(r))
@@ -1853,7 +1883,8 @@ def nhac(send=False):
     nhom("🔗 Hàng hoàn chưa rõ đơn", [r for r in mo if r.get("Trạng thái") == "Chờ CS gắn đơn"],
          lambda r: f"{esc(r['ID'])} MVĐ {mask(r.get('MVĐ hoàn về'))}")
     nhom("⚠️ Hàng hoàn xấu chưa khiếu nại sàn", [r for r in mo if r.get("Trạng thái") == "Chờ khiếu nại sàn"],
-         lambda r: f"{esc(r['ID'])} đơn {esc(r.get('Mã đơn'))} · {esc(r.get('Tình trạng hàng hoàn'))}")
+         lambda r: f"{esc(r['ID'])} đơn {esc(r.get('Mã đơn'))} · {esc(r.get('Tình trạng hàng hoàn'))}"
+                   + ((" → " + tag_thieu(r.get("Tình trạng hàng hoàn"))) if tag_thieu(r.get("Tình trạng hàng hoàn")) else ""))
     nhom("⏳ Đã khiếu nại, chờ sàn trả lời", [r for r in mo if r.get("Trạng thái") == "Chờ sàn trả lời"],
          lambda r: f"{esc(r['ID'])} đơn {esc(r.get('Mã đơn'))}")
     nhom("🧾 Chờ chủ shop duyệt", [r for r in mo if r.get("Trạng thái") == "Chờ duyệt"],

@@ -114,5 +114,10 @@
   ],
   "nhap_hoan_tu_dong": true,
   "_ghi_chu_nhap_hoan_tu_dong": "13h bot tự nhập hoàn kho Nhanh cho kiện NGUYÊN VẸN kho nhận hôm qua (hoan_tu_dong.py); kiện xấu để nguyên. false = tắt.",
-  "nhap_hoan_tu_ngay": "2026-11-30"
+  "nhap_hoan_tu_ngay": "2026-11-30",
+  "kien_thieu_tag": [
+    "Tùng",
+    "Lợi"
+  ],
+  "_ghi_chu_kien_thieu_tag": "Kiện hoàn THIẾU hàng: bot tag thẳng các nhân viên kho này để xử lý (chủ shop chốt 07/12/2026). Tên phải trùng tên trong ca.json \"nguoi\" (hoặc trùng chữ cuối, duy nhất) thì mới ping được; [] = tắt."
 }

@@ -32,6 +32,7 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
    có dòng mới *Đơn hoàn một phần · Đã hoàn*.
 7. Về bảng 09: đổi cột trạng thái dòng đó **MỚI → HOÀN THÀNH**.
    👉 Từ 28/11 bot tự ghi cột **"Nhập hoàn Nhanh" ✅** sau lần đồng bộ kế tiếp (không cần đổi tay nữa).
+   ⚠ Trừ **kiện thứ 2 trở đi của cùng một đơn sàn**: dấu ✅ có thể sai (tồn chưa cộng) — xem "Đơn NHIỀU MÓN, khách trả làm NHIỀU KIỆN" bên dưới.
 
 ### 🤖 13h bot tự nhập hoàn kho (chủ shop chốt 30/11/2026 — `tools/hoan_tu_dong.py`)
 - Mỗi ngày **13h**: **MỌI kiện kho đã báo tới lúc đó** ở bảng 09 (cả kiện quét sáng cùng ngày, cả kiện còn sót hôm trước — chủ shop
@@ -52,7 +53,8 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
   biên bản **3889** 01/12 JT → đơn hoàn **895578767** (tồn 78 → 79) → **Hóa đơn Xuất Khác #184617** ghi chú
   "854173451565 - hàng hoàn LỖI…" (tồn 79 → 78). tru_ton.py bỏ qua dòng có TRẠNG THÁI / đã "xuất khác" (không trừ lần 2).
 - Kiện **thiếu**: **để nguyên, không nhập** — chỉ liệt kê trong tin báo.
-- Kiện **BỊ TRÁO** (chủ shop chốt 30/11 sau video): bot nhập **SL mất** (không cộng tồn) + đền bù **"Chưa khiếu nại"** → đơn **…L** → **Thành công**; CSKH khiếu nại sàn.
+- Kiện **BỊ TRÁO** (chủ shop chốt 30/11 sau video): bot nhập **SL mất** (không cộng tồn) + đền bù **"Chưa khiếu nại"** → đơn **…L** → **Thành công**;
+  khiếu nại sàn **bot tự gửi** khi kho trả lời ảnh + video (chốt 02/12 — mục "Kiện TRÁO: bot tự khiếu nại sàn" bên dưới).
 - Làm xong (nguyên vẹn hay tráo) bot ghi cột **TRẠNG THÁI = HOÀN THÀNH**.
 - Kiện đổi hàng (tem "-001"): tạo đơn về (mục B) nếu đơn gốc chỉ 1 món; nhiều món → kho chọn bằng `/dondoi_ve`.
 - Không chắc (kho ghi "THỰC NHẬN"/sửa món, món không có trong đơn, tên trên Nhanh không khớp, SL hoàn lệch) → **không Xác nhận**,
@@ -79,8 +81,13 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
 - Làm thật 07/12/2026: phiếu cũ **185442** (L×1) gỡ → phiếu mới **185855** (S×1 + L×1); tồn S 68 → 69, L giữ 139. Phiếu mới mang
   **ngày hôm làm** (07/12), nên báo cáo xuất nhập theo ngày thấy món của kiện trước nhập vào hôm đó thay vì 05/12.
 
-**Kiện lỗi / bị tráo / thiếu** (cột 09 = Không nguyên vẹn / Bị tráo hàng, trạng thái **CHỜ XỬ LÝ**): **KHÔNG nhập hoàn kho trên Nhanh**
-(chủ shop chốt 28/11/2026) — xử lý khiếu nại theo ticket HHV. Bot không nhắc nhập các kiện này.
+**Kiện lỗi / bị tráo / thiếu** — quy định hiện hành (thay cho chốt 28/11/2026 "không nhập hoàn kho trên Nhanh", sửa 07/12/2026):
+- **Lỗi** (Không nguyên vẹn): **nhập hoàn như bình thường rồi xuất khác** món lỗi (chốt 01/12).
+- **Bị tráo**: nhập **SL mất** (không cộng tồn), đơn **…L** → **Thành công** (chốt 30/11); khiếu nại sàn bot tự gửi (chốt 02/12).
+- **Thiếu**: vẫn **để nguyên, không nhập**. Bot **tag thẳng nhân viên kho Tùng, Lợi** xử lý (chủ shop chốt 07/12/2026: "ping tag trực
+  tiếp nhân viên kho") — khiếu nại trên sàn kèm video mở kiện + video đóng gói, xong bấm **⚠️ Đã khiếu nại trên sàn** trên thẻ HHV.
+  Tên người được tag: `knowledge/canh_bao.json` → `"kien_thieu_tag"` (id Telegram lấy ở ca.json; `[]` = tắt). Tráo / lỗi không tag.
+- Bot 10h / 14h / 18h chỉ nhắc nhập kiện **nguyên vẹn**, không nhắc 3 loại này.
 
 ### Kiện BỊ TRÁO trên Nhanh (video chủ shop 30/11/2026 16:41, ~2,5 phút, có lời — chép bằng nhận giọng nói macOS)
 Bảng 09: lọc **Tình trạng = 🔀 Bị tráo hàng**, cột **TRẠNG THÁI = CHỜ XỬ LÝ** (VD dòng 95: VTPVN9054992961, TikTok
@@ -151,13 +158,14 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
 ## Bot làm gì (tools/nhap_hoan.py)
 | Lúc | Việc |
 |---|---|
-| Sau mỗi lần đồng bộ Nhanh | Bảng 09: Nhanh có phiếu nhập trả / đơn trả `R` / "Đã chuyển hoàn" → ghi cột **Nhập hoàn Nhanh ✅** |
+| Sau mỗi lần đồng bộ Nhanh | Bảng 09: Nhanh có phiếu nhập trả / đơn trả `R` / "Đã chuyển hoàn" → ghi cột **Nhập hoàn Nhanh ✅** (⚠ kiện thứ 2 của cùng đơn sàn: ✅ có thể sai — mục A "Đơn NHIỀU MÓN…") |
 | Sau mỗi lần đồng bộ Nhanh | Ticket "Chờ nhập kho QLBH": Nhanh có phiếu nhập trả của đơn gốc → tự tick + đóng |
 | Sau mỗi lần đồng bộ Nhanh | Ticket đổi sau giao có MVĐ đơn đi: đơn đi thiếu SKU đổi sang → báo 1 lần |
 | 10h / 14h / 18h | Kiện **nguyên vẹn** đã nhận quá `nhap_hoan_ngay` ngày (canh_bao.json, mặc định 1) mà Nhanh chưa nhập → nhắc nhóm Kho kèm các bước ở mục A |
 
 ## Quy định chủ shop đã chốt (28/11/2026)
-1. Kiện **bị tráo / lỗi**: **không** nhập hoàn kho trên Nhanh.
+1. ~~Kiện **bị tráo / lỗi**: **không** nhập hoàn kho trên Nhanh.~~ → **đã thay**: lỗi = nhập hoàn + xuất khác (chốt 01/12);
+   tráo = nhập SL mất (chốt 30/11); thiếu = vẫn không nhập. Chi tiết ở mục A.
 2. Đơn về đổi: luôn **tick "Tự vận chuyển"**, rồi **đổi trạng thái sang Thành công** thì Nhanh mới cộng tồn.
 
 ## ❓ Còn cần chủ shop xác nhận
@@ -193,7 +201,8 @@ chiếu: đơn đi trên Nhanh không có SKU đổi sang → báo nhóm Đổi 
     Phải làm khi yêu cầu còn "Chờ bạn xác nhận hàng trả về" — quá hạn Shopee hoàn tiền khách, mất nút (HHV20033: kiện về 01/11, kho quét 02/12).
   - Gửi xong ticket sang "Chờ sàn trả lời"; bot lỗi → thẻ báo CSKH gửi tay + nút "⚠️ Đã khiếu nại trên sàn" như cũ.
 - **10h mỗi ngày** bot đọc kết quả trên sàn của ticket tráo đang mở → tự đóng: sàn chấp nhận / từ chối / (Shopee) quá hạn;
-  thấy đã khiếu nại tay → chuyển "Chờ sàn trả lời". Kiện **thiếu** vẫn CSKH làm tay như cũ.
+  thấy đã khiếu nại tay → chuyển "Chờ sàn trả lời". Kiện **thiếu**: từ 07/12/2026 bot tag thẳng kho **Tùng, Lợi** xử lý
+  (thay câu cũ "CSKH làm tay") — xem mục A.
 - Form dò trên trang thật 02/12/2026 (mở rồi Hủy, không gửi). Các ca CSKH thắng trước đây: Shopee khiếu nại trong 1 ngày
   (HHV20022); TikTok "từ chối kiện hoàn trả / tranh chấp" (HHV20028, 20029) và "Kháng nghị" (HHV20030).
 
