@@ -58,6 +58,27 @@ Dùng cho: khách trả hàng hoàn tiền, giao thất bại / đơn bom (hoàn
 - Không chắc (kho ghi "THỰC NHẬN"/sửa món, món không có trong đơn, tên trên Nhanh không khớp, SL hoàn lệch) → **không Xác nhận**,
   báo "⚠️ Kho làm tay". Tắt: `knowledge/canh_bao.json` → `"nhap_hoan_tu_dong": false`.
 
+### Đơn NHIỀU MÓN, khách trả làm NHIỀU KIỆN (chủ shop bảo ghi 07/12/2026 — hiện LÀM TAY, bot chưa tự làm)
+- **Case**: đơn TikTok 587462705560192060 có EDGE-TRANG **S×1 + L×1**. Kiện L về 05/12 (tem 854174192675) → bot nhập, đơn trả
+  `…R` **898214302** (biên bản 3924) + phiếu nhập chỉ có L. Kiện S về 06/12 (tem 854174563151, bảng 09 dòng 468) → bot ghi
+  "Nhập hoàn Nhanh ✅" nhưng **tồn S KHÔNG cộng** (68, đúng phải 69).
+- **Vì sao bot ghi ✅ sai**: `da_nhap` trong `tools/nhap_hoan.py` thấy đơn sàn đã có đơn `…R` là coi như kiện đã nhập, không so
+  món của kiện với món trong đơn R. Chưa sửa code → case này phải soát tay.
+- **Nhận diện**: bảng 09 có **≥ 2 kiện cùng một mã đơn sàn**. Đừng tin cột ✅ của kiện sau — mở phiếu nhập của đơn R trên Nhanh
+  xem đã đủ món của MỌI kiện đã về chưa, và xem tồn từng SKU.
+- **Cách nhập món còn thiếu** (đúng thứ tự):
+  1. Trang **Nhập hoàn kho** (mục A) → chọn **ĐÚNG biên bản cũ của đơn R** (xem ở ô "Biên bản hoàn" trong đơn R). Chọn biên bản
+     khác Nhanh báo *"Đơn hàng hoàn 1 phần đã được thêm vào biên bản khác"*.
+  2. Quét tem → để **SL hoàn đủ TẤT CẢ món đã về, kể cả món của kiện trước** → **Xác nhận**. Xác nhận **thay cả danh sách món**
+     của đơn R bằng những gì đang có trên form: chỉ để món mới là đơn R mất món cũ.
+  3. Lúc này **phiếu nhập vẫn chưa đổi, tồn chưa cộng**. Mở đơn R › **Thao tác › Đổi trạng thái**: **Đã hoàn → Đang hoàn** (lý do
+     "Lý do khác") → rồi đổi lại **Đang hoàn → Đã hoàn**. Nhanh gỡ phiếu nhập cũ và tạo phiếu mới đủ món.
+  4. Kiểm tồn: món mới **+1**, món của kiện trước **không đổi**. Ghi bảng 09: cột "Nhập hoàn Nhanh" trước, rồi TRẠNG THÁI = HOÀN THÀNH.
+- **Không dùng được**: nút **"Hủy xác nhận"** ở trang nhập hoàn (chỉ xoá khung quét, không gỡ đơn trả đã nhập); **Sửa phiếu** nhập
+  (Nhanh báo "Màn hình này chỉ hỗ trợ sửa phiếu nhà cung cấp"). **Không xoá đơn R.**
+- Làm thật 07/12/2026: phiếu cũ **185442** (L×1) gỡ → phiếu mới **185855** (S×1 + L×1); tồn S 68 → 69, L giữ 139. Phiếu mới mang
+  **ngày hôm làm** (07/12), nên báo cáo xuất nhập theo ngày thấy món của kiện trước nhập vào hôm đó thay vì 05/12.
+
 **Kiện lỗi / bị tráo / thiếu** (cột 09 = Không nguyên vẹn / Bị tráo hàng, trạng thái **CHỜ XỬ LÝ**): **KHÔNG nhập hoàn kho trên Nhanh**
 (chủ shop chốt 28/11/2026) — xử lý khiếu nại theo ticket HHV. Bot không nhắc nhập các kiện này.
 
