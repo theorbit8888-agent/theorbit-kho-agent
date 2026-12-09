@@ -1,0 +1,48 @@
+# BOT TỰ ĐỒNG Ý HOÀN TRÊN SÀN (chủ shop chốt 09/12/2026): kho bấm ✅ Nguyên vẹn ở thẻ /hoan 1 kiện + kiện KHỚP sàn
+# + bot đọc được món khách trả + sàn đang ở bước xác nhận hàng trả về → bot tự bấm đồng ý. Mặc định XEM TRƯỚC.
+hoan-san kich-ban/hoan-han-tiktok.csv kich-ban/hoan-han-shopee.csv
+tra-san SPXVNHAN0001 shopee 261100SPHAN0001 TS-H3-BLANK-DEN-S
+tra-san SPXVNHAN0003 shopee 261100SPHAN0003 TS-H3-BLANK-TRANG-XL
+tra-san 854000000103 tiktok 58000000000000103 SO-C2-TRACK-XL
+la kho
+# 1) XEM TRƯỚC (mặc định): Shopee khớp, nguyên vẹn → bot tìm nút + chụp ảnh, CHƯA bấm; kho vẫn có nút bấm tay
+kho: /hoan SPXVNHAN0001
+bam 1
+# 2) kho không bật được — chỉ chủ shop
+kho: /tuduyet bat
+# 3) chủ shop BẬT → kiện nguyên vẹn khớp sàn: bot tự bấm, ghi 09 "Bot", không ra nút tay
+la chu
+kho: /tuduyet bat
+la kho
+kho: /hoan SPXVNHAN0003
+bam 1
+# … quá 2h sau: KHÔNG nhắc kho bấm sàn (bot đã bấm)
+hoan-lui 3
+hoan-san kich-ban/hoan-han-tiktok.csv kich-ban/hoan-han-shopee.csv
+# 4) bot vào sàn không bấm được (không thấy nút) → báo lại thẻ + nút để kho bấm tay
+td-loi đơn không có nút đồng ý (Kháng nghị) — có thể đã đồng ý rồi
+kho: /hoan 854000000103
+bam 1
+#
+# KHÔNG ÁP DỤNG (bot KHÔNG tự bấm, như cũ: nhắc kho bấm tay):
+# 5) nguyên vẹn nhưng bot chưa đọc được món khách trả (Nhanh chưa có đơn)
+kho: /hoan SPXVNHAN0002
+bam 1
+# 6) TikTok còn chờ shop phê duyệt yêu cầu (Phản hồi = việc CSKH)
+tra-san 854000000102 tiktok 58000000000000102 SO-C2-TRACK-L
+kho: /hoan 854000000102
+bam 1
+# 6b) sàn chỉ ghi phân loại "S, XL" mà đơn có 2 món cùng size (đơn 587541904105047356 ngày 08/12) → chưa rõ món, không tự bấm
+la chu
+kho: /tuduyet tat
+la kho
+tra-san 854000000105 tiktok 58000000000000103 SO-C2-TRACK-XL chua:S,_XL
+kho: /hoan 854000000105
+bam 1
+# 7) kiện tráo / lỗi → không bao giờ tự đồng ý
+kho: /hoan SPXVNHAN0004
+bam 3
+# 8) quét nhiều tem 1 lần (mặc định nguyên vẹn, chưa ai mở kiện) → không tự bấm
+kho: /hoan SPXVNTDNHIEU1 SPXVNTDNHIEU2
+# 9) xem sổ
+kho: /tuduyet

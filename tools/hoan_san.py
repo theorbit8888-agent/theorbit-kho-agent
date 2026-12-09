@@ -430,7 +430,8 @@ def doi_chieu(tem):
     tt = (e or {}).get("tt") or tra.get("tt_san") or ""
     ghi = ""
     if nut in ("khang_nghi", "kiem_hang"):
-        ghi = " · sàn ĐÃ hoàn tiền cho khách → đúng hàng thì bấm Đã duyệt (không cần làm gì trên sàn), sai/thiếu thì kháng nghị/khiếu nại"
+        ghi = (" · sàn ĐÃ hoàn tiền cho khách → đúng hàng thì bấm <b>Chấp nhận bưu kiện trả hàng</b> (TikTok) / <b>Nhận hàng trong "
+               "tình trạng tốt</b> (Shopee) rồi bấm Đã duyệt, sai/thiếu thì kháng nghị/khiếu nại")
     elif nut == "dang_tra":
         ghi = " · sàn chưa ghi kiện về shop — nút xác nhận có thể chưa hiện, lượt sau bot báo lại"
     sp_ = sp.split(" ‖ ")[0][:140] if sp else "(chưa đọc được món khách trả)"
