@@ -53,6 +53,8 @@ HƯỚNG DẪN (mỗi dòng):
   htd-hetphien            lượt nhập hoàn kế tiếp gặp trang đăng nhập Nhanh (hết phiên)
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
+  tra-san TEM kênh MÃ SKU[,SKU] [chua:x]   giả API trả hàng Nhanh: tem hoàn khách trả sau giao → món khách trả
+  td-loi <lý do>          lần bot vào sàn tự bấm đồng ý (kiện nguyên vẹn) kế tiếp dừng
   kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
   tem-san TEM MÃ kênh     giả: tem hoàn tra trên sàn ra đơn (13h bot tự tra tem chưa ra đơn)
   nhanh-cu MÃ kênh SKU [MVĐ] [goc:MÃ] [kho:TÊN]   giả đơn ngoài 14 ngày (bot tra thẳng Nhanh mới thấy)
@@ -261,6 +263,10 @@ if "--co-nhanh" not in sys.argv:   # mặc định không dùng dữ liệu Nhan
     NH.CACHE = os.path.join(SAN, "nhanh")
     import nhanh_api as _NA
     _NA.co_api = lambda: False   # sân thử không gọi API Nhanh thật
+TRA_SAU = {}   # tra-san …: giả API trả hàng Nhanh (khách trả sau giao) — tem hoàn → món khách yêu cầu trả
+import nhanh_api as _NA2  # noqa: E402
+_tra_hoan_that = _NA2.tra_hoan
+_NA2.tra_hoan = lambda ma: dict(TRA_SAU[str(ma).upper()]) if str(ma).upper() in TRA_SAU else _tra_hoan_that(ma)
 TK.STATE = os.path.join(SAN, "ticket_state.json")
 kho_flow.DH_STATE = os.path.join(SAN, "dat_hang.json")   # quyết định đặt hàng thử, không đụng file thật
 import xuat_kho  # noqa: E402
@@ -486,6 +492,21 @@ def _kn_doc_kq(ds):   # không mở sàn thật: đọc kết quả khiếu nạ
 khieu_nai.DOC = _kn_doc
 khieu_nai.CHAY = _kn_chay
 khieu_nai.DOC_KQ = _kn_doc_kq
+import tu_duyet  # noqa: E402
+tu_duyet.STATE_F = os.path.join(SAN, "tu_duyet.json")
+tu_duyet.BAT_F = os.path.join(SAN, "tu_duyet_bat")
+TD_LOI = [""]      # td-loi: lần bot vào sàn kế tiếp dừng (không thấy nút / sàn hỏi thêm…)
+
+
+def _td_chay(tem):   # không mở sàn thật: giả tìm thấy nút đồng ý của đơn
+    v = tu_duyet.st_doc()[tem]
+    if TD_LOI[0]:
+        loi, TD_LOI[0] = TD_LOI[0], ""
+        return tu_duyet.ket(tem, "", "", loi, [])
+    tu_duyet.ket(tem, "gui" if v.get("gui_that") else "xem", tu_duyet.NUT[v["san"]][0], "", [])
+
+
+tu_duyet.CHAY = _td_chay
 TK.init(dict(ENV), start_worker=False)
 TG.S["root"] = SAN
 
@@ -799,6 +820,18 @@ def dong(line):
     if cmd == "kn-loi":   # kn-loi <lý do> → lần mở form khiếu nại kế tiếp dừng
         KN_LOI[0] = rest.strip() or "không thấy nút Khiếu Nại"
         return print("   (lần khiếu nại kế tiếp sẽ dừng: " + KN_LOI[0] + ")")
+    if cmd == "tra-san":   # tra-san TEM kênh MÃ_SÀN SKU[,SKU] [chua:phân_loại] → API trả hàng Nhanh: khách trả các món này
+        a_ = rest.split()
+        ex = dict(x.split(":", 1) for x in a_[4:] if ":" in x)
+        TRA_SAU[a_[0].upper()] = {"nhanh_id": "880" + a_[2][-6:], "kenh": a_[1], "ma_san": a_[2], "loai": "Trả hàng hoàn tiền",
+                                  "tt_san": "Đã giao về shop", "ly_do": "Đổi ý", "sp": [{"ma": x, "sl": 1} for x in a_[3].split(",")],
+                                  "chua_ghep": [ex["chua"].replace("_", " ")] if ex.get("chua") else [],
+                                  "don_goc": [{"ma": x, "sl": 1} for x in a_[3].split(",")]}
+        TK._TRA_HOAN.pop(a_[0].upper(), None)
+        return print(f"   (API trả hàng Nhanh: tem {a_[0]} → đơn {a_[2]} khách trả {a_[3]})")
+    if cmd == "td-loi":   # td-loi <lý do> → lần bot tự bấm đồng ý kế tiếp dừng
+        TD_LOI[0] = rest.strip() or "không thấy nút đồng ý"
+        return print("   (lần tự bấm đồng ý kế tiếp sẽ dừng: " + TD_LOI[0] + ")")
     if cmd == "khieunai":   # như lịch 10h
         for l_ in khieu_nai.quet(True):
             print("   khieu_nai:", l_)

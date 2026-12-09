@@ -1203,11 +1203,17 @@ def _doi_chieu_1(chat, ma):
         return {}, ""
 
 
-def _nut_san_dung(tem):
-    """Kiện nguyên vẹn mà sàn có yêu cầu trả hàng → nhắc bấm đồng ý hoàn trên sàn + 1 nút xác nhận."""
+def _nut_san_dung(tem, chat=None, mid=None, who=""):
+    """Kiện nguyên vẹn mà sàn có yêu cầu trả hàng → nhắc bấm đồng ý hoàn trên sàn + 1 nút xác nhận.
+    Kiện khớp sàn, đủ điều kiện → bot tự bấm đồng ý trên sàn (tu_duyet, chủ shop chốt 09/12/2026; mặc định xem trước)."""
     try:
         import hoan_san
         if hoan_san.doi_chieu(tem).get("kq") in ("khop", "lech"):
+            if chat is not None:
+                import tu_duyet
+                r = tu_duyet.xin(tem, chat, mid, who)
+                if r:
+                    return r
             return ("\n→ Vào sàn bấm <b>đồng ý hoàn / xác nhận nhận hàng</b>, xong bấm nút dưới.",
                     [[{"text": "✅ Đã duyệt hoàn trên sàn", "callback_data": f"hs:d:{tem}"[:64]}]])
     except Exception as e:
@@ -1235,7 +1241,7 @@ def tinh_trang(cq, tid, k):
     v = TINH_TRANG[int(k)]
     answer(cq, v)
     chat, mid = cq["message"]["chat"]["id"], cq["message"]["message_id"]
-    t, b = _nut_san_dung(str(r.get("MVĐ hoàn về") or "")) if v not in XAU else ("", None)
+    t, b = _nut_san_dung(str(r.get("MVĐ hoàn về") or ""), chat, mid, who) if v not in XAU else ("", None)
     tedit(chat, mid, f"📥 {esc(tid)}: {esc(v)} — {esc(who)}" + t, b)
     nhan_hoan(r, v, who)
     if v in XAU:
@@ -1490,7 +1496,7 @@ def hoan_le(cq, rid, k):
     r9 = next((r for r in TG.rows(HOAN, fresh=True) if r["_id"] == rid), {})
     chat, mid = cq["message"]["chat"]["id"], cq["message"]["message_id"]
     if v not in XAU:
-        t, b = _nut_san_dung(str(r9.get("MVĐ", "")))
+        t, b = _nut_san_dung(str(r9.get("MVĐ", "")), chat, mid, who)
         return tedit(chat, mid, f"📥 <code>{esc(r9.get('MVĐ'))}</code>: {esc(v)} — {esc(who)}" + t, b)
     # 1 kiện = 1 ticket: kiện này đã có ticket (bấm lại / quét lại) → dùng ticket cũ, không mở thêm
     mvd = str(r9.get("MVĐ", "")).strip()
