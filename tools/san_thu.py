@@ -54,7 +54,8 @@ HƯỚNG DẪN (mỗi dòng):
   kn-san SÀN MÃ MVĐ GIỜ   giả yêu cầu trả hàng trên sàn (shopee|tiktok), hàng trả đã giao, còn GIỜ giờ ("-" = không MVĐ)
   kn-loi <lý do>          lần mở form khiếu nại kế tiếp dừng
   tra-san TEM kênh MÃ SKU[,SKU] [chua:x]   giả API trả hàng Nhanh: tem hoàn khách trả sau giao → món khách trả
-  td-loi <lý do>          lần bot vào sàn tự bấm đồng ý (kiện nguyên vẹn) kế tiếp dừng
+  td-loi <lý do>          lần bot vào sàn tự bấm đồng ý (kiện nguyên vẹn) kế tiếp dừng ("chuachac …" = đã bấm mà chưa kiểm được)
+  td-cho / td-chay        giữ việc tự bấm đồng ý lại (Chrome bot đang bận) / cho chạy
   kn-kq MÃ thang|thua|cho|het   giả kết quả khiếu nại trên sàn của đơn MÃ (lượt 10h bot đọc → đóng ticket HHV)
   tem-san TEM MÃ kênh     giả: tem hoàn tra trên sàn ra đơn (13h bot tự tra tem chưa ra đơn)
   nhanh-cu MÃ kênh SKU [MVĐ] [goc:MÃ] [kho:TÊN]   giả đơn ngoài 14 ngày (bot tra thẳng Nhanh mới thấy)
@@ -498,12 +499,24 @@ tu_duyet.BAT_F = os.path.join(SAN, "tu_duyet_bat")
 TD_LOI = [""]      # td-loi: lần bot vào sàn kế tiếp dừng (không thấy nút / sàn hỏi thêm…)
 
 
+TD_CHO = [None]    # td-cho: giữ lượt chạy nền lại (Chrome bot đang bận) tới lệnh td-chay
+
+
 def _td_chay(tem):   # không mở sàn thật: giả tìm thấy nút đồng ý của đơn
+    if TD_CHO[0] is not None:
+        return TD_CHO[0].append(tem)
     v = tu_duyet.st_doc()[tem]
+    if v.get("tt") != "chay":
+        return print(f"   (việc {tem}: kho đã bấm dừng, bot không mở sàn)")
+    y = tu_duyet.kho_doi_y(tem)
+    if y:
+        return tu_duyet.ket(tem, "", "", f"kho đã sửa kiện này thành {y}, bot không đồng ý hoàn", [])
     if TD_LOI[0]:
         loi, TD_LOI[0] = TD_LOI[0], ""
+        if loi.startswith("chuachac "):
+            return tu_duyet.ket(tem, "", "", loi[9:], [], chac=False)
         return tu_duyet.ket(tem, "", "", loi, [])
-    tu_duyet.ket(tem, "gui" if v.get("gui_that") else "xem", tu_duyet.NUT[v["san"]][0], "", [])
+    tu_duyet.ket(tem, "gui" if v.get("gui_that") and tu_duyet.bat() else "xem", tu_duyet.NUT[v["san"]][0], "", [])
 
 
 tu_duyet.CHAY = _td_chay
@@ -832,6 +845,15 @@ def dong(line):
     if cmd == "td-loi":   # td-loi <lý do> → lần bot tự bấm đồng ý kế tiếp dừng
         TD_LOI[0] = rest.strip() or "không thấy nút đồng ý"
         return print("   (lần tự bấm đồng ý kế tiếp sẽ dừng: " + TD_LOI[0] + ")")
+    if cmd == "td-cho":
+        TD_CHO[0] = []
+        return print("   (Chrome bot đang bận: việc tự bấm đồng ý xếp hàng chờ)")
+    if cmd == "td-chay":
+        cho, TD_CHO[0] = TD_CHO[0] or [], None
+        print(f"   (Chrome bot rảnh: chạy {len(cho)} việc đang chờ)")
+        for t_ in cho:
+            _td_chay(t_)
+        return
     if cmd == "khieunai":   # như lịch 10h
         for l_ in khieu_nai.quet(True):
             print("   khieu_nai:", l_)

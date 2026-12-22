@@ -46,3 +46,33 @@ bam 3
 kho: /hoan SPXVNTDNHIEU1 SPXVNTDNHIEU2
 # 9) xem sổ
 kho: /tuduyet
+#
+# RÀ SOÁT 22/12/2026 — các ca dễ bấm nhầm (kiện đang xếp hàng chờ Chrome):
+la chu
+kho: /tuduyet bat
+la kho
+# 10) chủ shop TẮT khi kiện đang chờ → bot chỉ xem trước, trả lại nút bấm tay
+tra-san SPXVNHAN0101 shopee 261100SPHAN0101 TS-H3-BLANK-DEN-S
+tra-san SPXVNHAN0102 shopee 261100SPHAN0102 TS-H3-BLANK-DEN-S
+tra-san SPXVNHAN0103 shopee 261100SPHAN0103 TS-H3-BLANK-DEN-S
+hoan-san kich-ban/hoan-han-tiktok.csv kich-ban/tu-duyet-shopee.csv
+td-cho
+kho: /hoan SPXVNHAN0101
+bam 1
+la chu
+kho: /tuduyet tat
+td-chay
+kho: /tuduyet bat
+la kho
+# 11) kho bấm nhầm Nguyên vẹn → bấm 🛑 trong 1 phút, chọn lại TRÁO → bot KHÔNG đồng ý trên sàn
+td-cho
+kho: /hoan SPXVNHAN0102
+bam 1
+bam 1
+bam 3
+td-chay
+# 12) bot đã bấm mà trang sàn không tải lại được → báo CHƯA CHẮC, không ghi 09, kho vẫn có nút
+td-loi chuachac đã bấm 'Nhận hàng trong tình trạng tốt' nhưng mở lại trang không kiểm được đơn
+kho: /hoan SPXVNHAN0103
+bam 1
+kho: /tuduyet
