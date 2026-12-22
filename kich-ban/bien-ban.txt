@@ -1,0 +1,58 @@
+# BIÊN BẢN 50k (chủ shop chốt 07/12/2026): việc bị bỏ không xử lý → bot tự lập biên bản, chủ shop huỷ nếu sai.
+# Kho soát 18h (bb kho) · CS soát cuối ca 16h và 22h (bb cs 16:00 / bb cs 22:00) · tên người lấy từ lịch ca (ca-gia).
+nhanh-gia
+ca-gia
+la kho
+# HHV20001: kiện THIẾU, Nhanh ra đơn → "Chờ khiếu nại sàn" (việc của kho, hạn 24h, người phụ trách: Tùng, Lợi)
+kho: /hoan GIA000004
+bam 4
+# HHV20002: kiện tráo, Nhanh KHÔNG ra đơn → "Chờ CS gắn đơn" (việc của CS, hạn 24h)
+kho: /hoan KHONGCO999
+bam 3
+# HHV20003: kiện LỖI → ticket đóng luôn (không khiếu nại) → KHÔNG ÁP DỤNG
+kho: /hoan GIA000002
+bam 2
+# HHV20004: kiện thiếu nữa, sẽ lùi 80 giờ = quá hạn từ TRƯỚC ngày bật → KHÔNG ÁP DỤNG trong ngày bật (cho 1 ngày dọn)
+kho: /hoan GIA000003
+bam 4
+# a) KHÔNG ÁP DỤNG: chưa ticket nào quá hạn → không có biên bản
+bb kho
+tk-lui HHV20001 25
+tk-lui HHV20002 25
+tk-lui HHV20004 80
+# b) chưa bật → chỉ XEM TRƯỚC gửi chủ shop, không ghi sổ, không báo nhóm
+bb kho
+xem BB · BIÊN BẢN
+# c) người thường không bật được; chủ shop bật
+kho: /bienban bat
+la chu
+kho: /bienban bat
+# d) ÁP DỤNG: Kho 18h → BB0001 cho HHV20001, ghi tên Tùng, Lợi (kiện thiếu), báo nhóm Kho + chủ shop có nút Huỷ.
+#    HHV20004 (quá hạn trước ngày bật) và HHV20002 (việc của CS) KHÔNG có trong lượt kho.
+bb kho
+# e) ÁP DỤNG: CS cuối ca 1 (16h) → BB0002 cho HHV20002, ghi tên CS Mai (người trong ca 10–16h), báo nhóm Đổi trả
+bb cs 16:00
+# f) KHÔNG ÁP DỤNG: ca 2 (22h) và kho soát lại CÙNG NGÀY → việc đã có biên bản hôm nay thì không lập thêm
+bb cs 22:00
+bb kho
+# g) chủ shop bấm ❌ Huỷ BB0002 → sổ ghi Đã huỷ, báo nhóm; soát lại cũng không lập lại việc đã huỷ
+bam 1
+bb cs 22:00
+# h) người thường không huỷ được; ai cũng xem được sổ tháng
+la kho
+kho: /bienban huy BB0001
+kho: /bienban
+# --- TRIỆT ĐỂ (chủ shop 07/12/2026): hôm sau vẫn treo thì lập tiếp, mỗi ngày 1 lần, tới khi xử lý xong ---
+# i) NGÀY 2, ÁP DỤNG: HHV20001 vẫn treo → biên bản LẦN 2 (ghi "vẫn chưa xử lý từ BB0001", cộng dồn 100k, chi phí không
+#    cộng lại), tên vẫn Tùng, Lợi; HHV20004 hết 1 ngày dọn → lập lần 1
+bb kho +1
+# j) NGÀY 2, KHÔNG ÁP DỤNG: BB0002 chủ shop đã huỷ → CS không bị lập tiếp việc đó; kho soát lại cùng ngày 2 không lập thêm
+bb cs 16:00 +1
+bb kho +1
+# k) NGÀY 3, ÁP DỤNG: vẫn treo → HHV20001 lần 3 (cộng dồn 150k), HHV20004 lần 2
+bb kho +2
+# l) chủ shop huỷ biên bản MỚI NHẤT của HHV20001 (BB0006) → NGÀY 4 chỉ còn HHV20004 (lần 3); HHV20001 dừng hẳn
+la chu
+kho: /bienban huy BB0006
+bb kho +3
+xem BB · BIÊN BẢN
