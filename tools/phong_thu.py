@@ -140,7 +140,7 @@ def dung(E, reset=False):
     sys.argv = argv
     import lark as Lk
     import ticket as TK
-    import kho_flow, cua_hang, xuat_kho, hoan_san, tru_ton, chuyen_kho, don_ve, khieu_nai, nhap_hang, tra_loi_hoan, bao_bi  # noqa: F401  (đăng ký lệnh như listener)
+    import kho_flow, cua_hang, xuat_kho, hoan_san, tru_ton, chuyen_kho, don_ve, khieu_nai, tu_duyet, nhap_hang, tra_loi_hoan, bao_bi  # noqa: F401  (đăng ký lệnh như listener)
     try:
         import ket_noi_nhanh  # noqa: F401
         ket_noi_nhanh.__dict__.get("subprocess")

@@ -47,6 +47,7 @@ MO_TA = {
     "/dondoi_ve": "Bot tạo đơn về đổi trên Nhanh: /dondoi_ve mã-đơn-gốc SKU-khách-trả",
     "/nhaphang": "Bot tự tạo phiếu nhập kho Nhanh khi báo hàng về (/nhaphang bat|tat)",
     "/khieunai": "Đơn trả Shopee/TikTok sắp hết hạn mà kiện chưa về kho (bot hỏi kho → khiếu nại sàn)",
+    "/tuduyet": "Bot tự bấm đồng ý hoàn trên sàn khi kho bấm ✅ Nguyên vẹn (kiện khớp sàn) — xem chế độ / sổ",
     "/xem": "Xem ticket: /xem mã-đơn | MVĐ | ID",
     "/dangdo": "Ticket đang dở",
     # cửa hàng
@@ -83,7 +84,7 @@ AN = {"/ticket", "/start", "/dangnhapnhanh", "/dangnhapsan"}   # bí danh / lệ
 def _nap():
     """Nạp mọi module đăng ký lệnh (như listener) rồi trả registry của ticket.py."""
     import ticket as TK
-    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot", "don_ve", "khieu_nai", "nhap_hang", "bien_ban"):
+    for m in ("kho_flow", "cua_hang", "xuat_kho", "hoan_san", "tru_ton", "chuyen_kho", "day_bot", "don_ve", "khieu_nai", "tu_duyet", "nhap_hang", "bien_ban"):
         try:
             __import__(m)
         except Exception as e:

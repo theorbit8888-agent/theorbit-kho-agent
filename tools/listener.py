@@ -22,6 +22,7 @@ import tru_ton  # noqa: F401  trừ tồn Nhanh hàng hoàn xấu (nút tt:), /t
 import chuyen_kho  # noqa: F401  nhận hàng chuyển kho Q2→PN (nút kc:)
 import nhap_hang  # noqa: F401  /nhaphang: bot tự tạo phiếu nhập kho Nhanh khi /hangve
 import khieu_nai  # noqa: F401  /khieunai /dangnhapsan + nút kn: khiếu nại đơn trả chưa về kho
+import tu_duyet  # noqa: F401  /tuduyet: kho bấm ✅ Nguyên vẹn (khớp sàn) → bot tự bấm đồng ý hoàn trên sàn
 import bien_ban  # noqa: F401  /bienban + nút bb: biên bản 50k việc bị bỏ không xử lý (soát Kho 18h, CS 16h/22h)
 import don_ve  # noqa: F401  /dondoi_ve + nút ticket: bot tạo đơn về đổi trên Nhanh (nút dv:)
 import bao_bi  # noqa: F401  /baobi: vật tư đóng gói trừ theo đơn, gần hết nhắn Zalo đặt hàng
