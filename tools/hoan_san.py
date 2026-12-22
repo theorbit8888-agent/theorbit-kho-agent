@@ -379,6 +379,17 @@ def xu_ly():
     return _doc(XU_LY)
 
 
+def _ghi_xl(tem, v):
+    """Ghi 1 tem vào sổ xử lý, có khoá: listener và bot tự duyệt (chạy nền) ghi cùng lúc không đè nhau."""
+    import fcntl
+    os.makedirs(os.path.dirname(XU_LY), exist_ok=True)
+    with open(XU_LY + ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        d = xu_ly()
+        d[tem] = v
+        _ghi(XU_LY, d)
+
+
 def da_xu_ly(x):
     """Yêu cầu sàn x (dict có ma, mvd) đã được kho bấm duyệt/khiếu nại? → bản ghi hoặc None."""
     xl = xu_ly()
@@ -430,7 +441,8 @@ def doi_chieu(tem):
     tt = (e or {}).get("tt") or tra.get("tt_san") or ""
     ghi = ""
     if nut in ("khang_nghi", "kiem_hang"):
-        ghi = " · sàn ĐÃ hoàn tiền cho khách → đúng hàng thì bấm Đã duyệt (không cần làm gì trên sàn), sai/thiếu thì kháng nghị/khiếu nại"
+        ghi = (" · sàn ĐÃ hoàn tiền cho khách → đúng hàng thì bấm <b>Chấp nhận bưu kiện trả hàng</b> (TikTok) / <b>Nhận hàng trong "
+               "tình trạng tốt</b> (Shopee) rồi bấm Đã duyệt, sai/thiếu thì kháng nghị/khiếu nại")
     elif nut == "dang_tra":
         ghi = " · sàn chưa ghi kiện về shop — nút xác nhận có thể chưa hiện, lượt sau bot báo lại"
     sp_ = sp.split(" ‖ ")[0][:140] if sp else "(chưa đọc được món khách trả)"
@@ -506,11 +518,9 @@ def danh_dau(tem, xl, who, ma=""):
     if not tem:
         return
     luc = datetime.now().strftime("%Y-%m-%d %H:%M")
-    d = xu_ly()
-    if d.get(tem, {}).get("xl") == xl:
+    if xu_ly().get(tem, {}).get("xl") == xl:
         return
-    d[tem] = {"xl": xl, "xl_ten": TEN_XL.get(xl, xl), "who": who, "luc": luc, "ma": ma}
-    _ghi(XU_LY, d)
+    _ghi_xl(tem, {"xl": xl, "xl_ten": TEN_XL.get(xl, xl), "who": who, "luc": luc, "ma": ma})
     for r in TG.rows(TK.HOAN, fresh=True):
         if str(r.get("MVĐ", "")).lower() == tem.lower():
             g = str(r.get("Ghi chú") or "")
@@ -529,9 +539,7 @@ def on_cb(cq, p):
     who = TK.ten(u)
     ma = tim_yc(tem)[0]
     luc = datetime.now().strftime("%Y-%m-%d %H:%M")
-    d = xu_ly()
-    d[tem] = {"xl": xl, "xl_ten": TEN_XL.get(xl, xl), "who": who, "luc": luc, "ma": ma}
-    _ghi(XU_LY, d)
+    _ghi_xl(tem, {"xl": xl, "xl_ten": TEN_XL.get(xl, xl), "who": who, "luc": luc, "ma": ma})
     try:
         for r in TG.rows(TK.HOAN, fresh=True):
             if str(r.get("MVĐ", "")).lower() == tem.lower():
