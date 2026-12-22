@@ -288,15 +288,19 @@ def lark_mirror(tele_chat, text):
 
 def kho(action, **b):
     body = json.dumps({"action": action, "secret": S["env"]["KHO_SECRET"], **b}, ensure_ascii=False).encode()
-    for lan in range(3):
+    lan, cho_429 = 0, [5, 10, 20, 40, 60, 60]   # Google chặn khi gọi dồn (09/12: kho gửi 10 ảnh /hoan 1 lượt) → chờ rồi thử lại
+    while True:
         try:
             req = urllib.request.Request(S["env"]["KHO_URL"], data=body, headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=120) as r:
                 out = json.load(r)
             break
         except Exception as e:
+            if getattr(e, "code", None) == 429 and cho_429:
+                time.sleep(cho_429.pop(0)); continue
             if lan == 2:
                 sys.exit(f"Sheet lỗi kết nối: {e}")
+            lan += 1
             time.sleep(3)
     if not out.get("ok"):
         sys.exit(f"Sheet lỗi: {out.get('error')}")

@@ -3,4 +3,4 @@
 # Chủ shop đăng nhập Nhanh + Shopee/TikTok Seller Center trong cửa sổ này (qua được "xác minh con người"), KHÔNG đóng cửa sổ.
 # Bot (nhanh.py _ctx) tự nối vào đây; không chạy thì bot rơi về Chrome Playwright cũ.
 pkill -f "orbit-runtime/nhanh-chrome" 2>/dev/null; sleep 2
-open -na "Google Chrome" --args --user-data-dir="$HOME/orbit-runtime/nhanh-chrome" --remote-debugging-port=9333 --no-first-run "${1:-https://nhanh.vn/signin}"
+open -na "$HOME/orbit-runtime/kho-chrome/Chrome Kho.app" --args --user-data-dir="$HOME/orbit-runtime/nhanh-chrome" --remote-debugging-port=9333 --no-first-run "${1:-https://nhanh.vn/signin}"

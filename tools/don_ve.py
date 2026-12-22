@@ -288,6 +288,21 @@ def _cho(page, ms=1500):
     page.wait_for_timeout(ms)
 
 
+def _bam_ra_ngoai(page):
+    """17/12: danh sách Nhãn mở che trang → click thường vào ô Ghi chú CSKH chờ 30s rồi lỗi. Bấm theo toạ độ (không chờ
+    'clickable'), dự phòng bấm góc trống trên cùng."""
+    gc = page.locator("textarea[placeholder='Ghi chú CSKH (Nội bộ)']").first
+    try:
+        gc.click(timeout=4000)
+    except Exception:
+        b = gc.bounding_box() if gc.count() else None
+        if b:
+            page.mouse.click(b["x"] + 20, b["y"] + 20)
+        else:
+            page.mouse.click(5, 5)
+    _cho(page, 600)
+
+
 def _chon_trong_list(page, o_mo, chu):
     """Ô chọn kiểu Nhanh (fakeDSelect): bấm mở → ô tìm trong .dropOptions (nếu có) → bấm mục đúng chữ."""
     o_mo.click(); _cho(page, 800)
@@ -353,7 +368,11 @@ def dien_don(page, v, luu, log):
             continue
         if s != v["sku"]:
             dong(s).first.locator(".dropdown-toggle").last.click(); _cho(page, 600)
-            dong(s).first.locator("li", has_text=re.compile(r"^\s*X[oó]a\s*$")).first.click(); _cho(page, 1000)
+            dong(s).first.locator("li", has_text=re.compile(r"^\s*X[oó]a\s*$")).first.click(); _cho(page, 800)
+            # 17/12: Nhanh hiện hộp "Bạn có chắc chắn muốn xóa?" → bấm nút Xóa trong hộp
+            xn = page.locator(".modal:visible button, [role=dialog]:visible button", has_text=re.compile(r"X[oó]a")).first
+            if xn.count():
+                xn.click(); _cho(page, 1000)
             if dong(s).count():
                 raise Dung(f"đơn gốc có thêm {s}, bot chưa bỏ được khỏi đơn về → kho làm tay")
             log(f"✓ bỏ {s} (khách không trả)")
@@ -368,7 +387,7 @@ def dien_don(page, v, luu, log):
         log(f"✓ món {s} × {v['sl']}")
     # nhãn
     _chon_trong_list(page, page.locator("input[placeholder='Nhãn']:visible").first, NHAN)
-    page.locator("textarea[placeholder='Ghi chú CSKH (Nội bộ)']").first.click(); _cho(page, 500)   # bấm ra ngoài → đóng danh sách (Escape không đóng)
+    _bam_ra_ngoai(page)   # bấm ra ngoài → đóng danh sách nhãn (Escape không đóng)
     if _gia_tri(page, "Nhãn") is not None and NHAN not in (_gia_tri(page, "Nhãn") or ""):
         raise Dung(f"chưa gắn được nhãn {NHAN}")
     log(f"✓ nhãn {NHAN}")

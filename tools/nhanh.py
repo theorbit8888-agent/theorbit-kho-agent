@@ -65,7 +65,7 @@ def _ctx(pw, headless):
         return c
     os.makedirs(PROFILE, exist_ok=True)
     return pw.chromium.launch_persistent_context(
-        PROFILE, channel="chrome", headless=headless, locale="vi-VN", viewport={"width": 1400, "height": 900},
+        PROFILE, executable_path=os.path.expanduser("~/orbit-runtime/kho-chrome/Chrome Kho.app/Contents/MacOS/Google Chrome"), headless=headless, locale="vi-VN", viewport={"width": 1400, "height": 900},
         args=["--disable-blink-features=AutomationControlled"])
 
 

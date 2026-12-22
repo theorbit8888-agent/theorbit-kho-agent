@@ -38,6 +38,22 @@ cat > "$NHAC" <<EOF
   <key>StandardErrorPath</key><string>$DIR/logs/nhac.out</string>
 </dict></plist>
 EOF
+# Báo SẾP 9:30: đơn SX đến hạn / quá hạn / sắp về mà chưa thấy hàng về (tools/sep_hang.py, chủ shop 05/12/2026)
+SEP=~/Library/LaunchAgents/vn.theorbit.kho-agent.sephang.plist
+cat > "$SEP" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>vn.theorbit.kho-agent.sephang</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string><string>$DIR/tools/sep_hang.py</string><string>nhac</string><string>--send</string>
+  </array>
+  <key>WorkingDirectory</key><string>$DIR</string>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>30</integer></dict>
+  <key>StandardOutPath</key><string>$DIR/logs/sep_hang.out</string>
+  <key>StandardErrorPath</key><string>$DIR/logs/sep_hang.out</string>
+</dict></plist>
+EOF
 # Ticket CS 9:05 sáng: quá hạn hoàn, chưa gọi, chờ duyệt, phạt kho; thứ 2 thêm báo cáo tuần (tools/ticket.py)
 TK=~/Library/LaunchAgents/vn.theorbit.kho-agent.ticket.plist
 cat > "$TK" <<EOF
@@ -181,5 +197,5 @@ if [ ! -f "$DIR/logs/.bat_mac_dinh_0212" ]; then
   echo "Đã bật: bot gửi khiếu nại sàn thật + lưu đơn về đổi thật (tắt: /khieunai tat, /dondoi_ve tat)"
 fi
 # job đọc Nhanh ($NH) chỉ bật sau khi đăng nhập Nhanh (nhanh.py login tự bật)
-for p in "$PLIST" "$NHAC" "$TK" "$KF" "$CHJ" "$H13" "$KN"; do launchctl unload "$p" 2>/dev/null || true; launchctl load "$p"; done
+for p in "$PLIST" "$NHAC" "$SEP" "$TK" "$KF" "$CHJ" "$H13" "$KN"; do launchctl unload "$p" 2>/dev/null || true; launchctl load "$p"; done
 echo "Đã bật listener + cảnh báo 9h + ticket 9:05 + việc kho 9:02/10:15/12:00 đối soát shipper/17:00/17:30 kiểm kho/18:00 + nhập hoàn kho 13h. Log: $DIR/logs/listener.out, nhac.out, ticket-nhac.out, flow.out"

@@ -269,6 +269,19 @@ def hangve(m, arg):
             tsend(chat, x, reply_to=mid)
     except Exception as e:
         print("kho_flow: bot nhập kho Nhanh lỗi", e, flush=True)
+    try:   # chủ shop 05/12/2026: hàng về → báo sếp
+        import sep_hang
+        sep_hang.bao_ve(ncc, items, tong, bool(van_de), who)
+    except Exception as e:
+        print("kho_flow: báo sếp hàng về lỗi", repr(e)[:150], flush=True)
+    try:   # chủ shop 17/12/2026: hàng về → báo nhóm livestream, tag host + trợ live (chạy nền, lỗi không ảnh hưởng /hangve)
+        ds_live = [[ten_mau(mau), size, (nums[1] if len(nums) >= 2 else nums[0]) - (nums[2] if len(nums) >= 3 else 0)]
+                   for mau, size, nums in items]
+        pr = subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "live_hang.py"), "gui"],
+                              stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pr.stdin.write(json.dumps({"ncc": ncc, "items": ds_live}, ensure_ascii=False).encode()); pr.stdin.close()
+    except Exception as e:
+        print("kho_flow: báo nhóm live hàng về lỗi", repr(e)[:150], flush=True)
     if tong["loi"] or tong["thieu"]:
         the_xuong(chat, dot, ncc, items, mid, who)
     if van_de:
@@ -633,7 +646,7 @@ def dathang(m, arg):
         return tsend(chat, "Chưa đọc được mẫu nào. Mẫu:\n" + MAU["dathang"], reply_to=m["message_id"])
     ngay_ve, khoang = ve_khoang(ve) if ve else (None, "")
     tinh = TG.rows(TINH, fresh=True)
-    L, cap05 = [], []
+    L, cap05, dong_sx = [], [], []
     for mau in maus:
         chuan = tim_ten(mau)
         ten_ = chuan or mau.upper()
@@ -648,6 +661,7 @@ def dathang(m, arg):
                                                f"về dự kiến {khoang}" if khoang else "chưa có ngày về", ghi) if x),
             "Nguồn tin": f"tg:{m['message_id']} {who} {datetime.now():%d/%m}"}])
         L.append(f"• <b>{esc(ten_)}</b>: {sl} cái · {esc(size)}" + (f" · về {esc(khoang)}" if khoang else ""))
+        dong_sx.append((ten_, sl))
         ve05 = khoang or "chưa có ngày"
         if dong05 is None:
             TG.kho("add", table=TG.sname(TINH), rows=[{
@@ -678,6 +692,11 @@ def dathang(m, arg):
           + "\n" + "\n".join(L) + f"\n🔄 02 đã ghi · 05: {esc('; '.join(cap05))} (CSKH đã thấy)"
           + ("" if khoang else "\n⚠️ Chưa có ngày về: gõ lại kèm <code>Về: 22-25/11</code> hoặc <code>Về: 15 ngày</code>")
           + "\n➡️ Hàng về thì <code>/hangve</code>, bot tự cộng vào đơn đặt này.", reply_to=m["message_id"])
+    try:   # chủ shop 05/12/2026: đặt hàng qua bot → bot nhắn sếp tin soạn sẵn để copy gửi xưởng
+        import sep_hang
+        sep_hang.bao_dat(dong_sx, who, nguoi, khoang, sl, size)
+    except Exception as e:
+        print("kho_flow: báo sếp đặt hàng lỗi", repr(e)[:150], flush=True)
 
 
 # ======================= /chotdi =======================

@@ -341,6 +341,26 @@ def nhac(rs, send=False):
     for sdt, ds in {sdt_dat(): can}.items():
         tin = tin_dat(ds)
         ds_ten = ", ".join(f"{r.get('Vật tư')} (còn {_n(_so(r.get('Tồn')))})" for r in ds)
+        if send and not os.path.exists(os.path.join(ROOT, "logs", "bao_bi_gui_ncc")):
+            # chủ shop 05/12/2026: đặt hàng qua bot, bot nhắn SẾP tin soạn sẵn để sếp copy đặt (không tự nhắn nhà cung cấp nữa;
+            # muốn bot tự nhắn nhà cung cấp lại: tạo file logs/bao_bi_gui_ncc)
+            try:
+                import sep_hang
+                ok = sep_hang.tin_vat_tu(ds_ten, tin)
+            except Exception as e:
+                print("bao_bi: báo sếp lỗi", repr(e)[:150], flush=True); ok = False
+            if ok:
+                luc = now().strftime("%Y-%m-%d %H:%M")
+                st = _doc()
+                for r in ds:
+                    _sua(r, {"Đã đặt lúc": luc, "Ghi chú": "đã báo sếp đặt " + luc[5:]})
+                    st.setdefault("nhac", {})[str(r.get("Vật tư"))] = luc
+                _ghi(st)
+                if TK.E.get("CHAT_ID"):
+                    tsend(TK.E["CHAT_ID"], f"📦 <b>VẬT TƯ ĐÓNG GÓI SẮP HẾT</b>: {esc(ds_ten)}\n🤖 Bot đã nhắn sếp tin đặt hàng soạn sẵn. "
+                          "Hàng về: <code>/baobi nhap tên SL</code>")
+                out.append(f"{ds_ten} → đã báo sếp")
+                continue
         loi = "chưa có SĐT Zalo đặt hàng" if not sdt else "" if zalo_bat() else "chủ shop đang tắt gửi Zalo tự động"
         if send and not loi:
             loi = ZALO_GUI(sdt, tin)

@@ -40,8 +40,11 @@ CS_COLS = ["Ngày", "Giờ", "Người", "Tồn Meta", "Tồn TikTok", "Tồn Sh
            "Còn tồn việc", "Ảnh", "Ca", "Báo hết ticket", "Ticket CSKH còn", "Ticket đổi trả còn", "Bot kiểm",
            "Việc store còn", "Số ảnh store", "Ảnh (xem)"]
 CHECK = ["Phản hồi 100% đánh giá sàn", "Kiểm tin ẩn/spam Meta", "Đơn CNV Loyalty", "Đơn Web", "Tin TikTok TO",
-         "Đã xử lý HẾT việc (ca khách, xác nhận đơn, note, đổi trả, việc store)"]
-TICKET_I = len(CHECK) - 1
+         "Đã xử lý HẾT việc (ca khách, xác nhận đơn, note, đổi trả, việc store)",
+         "Bàn giao lại TOÀN BỘ chìa khoá cửa hàng (ghi tên người nhận)",
+         "Hiện trạng cửa hàng đã chụp hình (cửa, quầy, kệ, két, phòng thử, sàn)"]
+TICKET_I = 5   # vị trí mục "Đã xử lý HẾT" (cố định để phiếu cũ không lệch)
+BAN_GIAO_I = (len(CHECK) - 2, len(CHECK) - 1)   # chủ shop 15/12: chốt ca phải bàn giao chìa khoá + chụp hiện trạng
 LICH_F = os.path.expanduser("~/orbit-runtime/lich/ca.json")
 CA_LOG = os.path.expanduser("~/orbit-runtime/cskh/tele_ca.jsonl")
 CA_NUT = os.path.expanduser("~/orbit-runtime/cskh/inbox.jsonl")
@@ -701,7 +704,7 @@ def cs_text(st):
             f"Tin tồn: " + (", ".join(f"{k} {v}" for k, v in ton.items()) if ton else
                             "<i>chưa ghi — gõ lại /chotca meta 0 tiktok 0 shopee 0 oa 0 zalo 0</i>")
             + "\n📷 Ảnh store: " + (f"<b>{n} ảnh</b> ✅" if n else
-                                    "<b>chưa có</b> — trả lời tin này (reply) bằng ảnh store: quầy, kệ/móc, két, phòng thử, sàn")
+                                    "<b>chưa có</b> — trả lời tin này (reply) bằng ảnh hiện trạng store: cửa, quầy, kệ/móc, két, phòng thử, sàn; kèm ảnh chìa khoá đã bàn giao")
             + "\n" + "\n".join(f"{'✅' if t else '⬜'} {c}" for c, t in zip(CHECK, st["tick"]))
             + (f"\n\n🤖 <b>Việc còn mở</b> (kiểm {st.get('kiem_luc', '')}): {st['kiem']}" if st.get("kiem") else ""))
 
@@ -730,6 +733,7 @@ def cs_cb(cq, p):
     if not st:
         return answer(cq, "Phiếu cũ, gõ /chotca lại", True)
     c, mid = cq["message"]["chat"]["id"], cq["message"]["message_id"]
+    st["tick"] = list(st["tick"]) + [False] * (len(CHECK) - len(st["tick"]))   # phiếu cũ ít mục hơn
     st.setdefault("chat", c); st.setdefault("key", key); st.setdefault("anh", []); st["mid"] = mid
     if a == "kiem":
         answer(cq, "Đang kiểm…")
@@ -738,6 +742,8 @@ def cs_cb(cq, p):
     if a == "gui":
         if not st["anh"]:
             return answer(cq, "Cần ít nhất 1 ảnh store: trả lời (reply) phiếu này bằng ảnh rồi bấm Gửi.", True)
+        if not all(st["tick"][i] for i in BAN_GIAO_I):
+            return answer(cq, "Chưa bàn giao chìa khoá / chưa chụp hiện trạng cửa hàng: tick 2 mục cuối rồi gửi.", True)
         answer(cq, "Bot đang kiểm việc còn mở…")
         ca, tk, viec = cs_kiem(st)
         bao_het = st["tick"][TICKET_I]

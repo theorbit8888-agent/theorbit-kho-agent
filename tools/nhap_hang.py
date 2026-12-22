@@ -104,7 +104,15 @@ def tao(dot, ncc, kho, items, chua_nh, rids, chat, mid, who):
         loi.append(f"kho báo {kho} — bot chỉ nhập {KHO_TEN}")
     v = {"dot": dot, "ncc": ncc, "ds": ds, "loi_truoc": loi, "rids": rids, "chat": str(chat), "mid": mid, "ai": who,
          "luc": now().strftime("%Y-%m-%d %H:%M"), "tt": "chay", "luu_that": bat()}
-    st = st_doc(); st[dot] = v; st_ghi(st)
+    st = st_doc()
+    # Chặn nhập đôi (07/12/2026: kho gửi lại /hangve y hệt vì thấy bot báo lỗi): cùng NCC + SKU + SL trong ngày đã Lưu/đang chạy.
+    trung = next((x for k, x in st.items() if k != dot and ds and x.get("tt") in ("luu", "chay") and x.get("luc", "")[:10] == v["luc"][:10]
+                  and sorted(map(tuple, x.get("ds", []))) == sorted(map(tuple, ds))), None)
+    if trung:
+        v["tt"] = "trung"; st[dot] = v; st_ghi(st)
+        return (f"⚠️ Trùng y đợt {trung['dot']} hôm nay" + (f" (phiếu Nhanh {trung['bill']})" if trung.get("bill") else " (bot đang nhập)")
+                + " — bot KHÔNG tạo phiếu nữa, kho ĐỪNG nhập tay. Nếu đúng là hàng về thêm đợt mới thì báo quản lý.")
+    st[dot] = v; st_ghi(st)
     if loi:
         ket(dot, "", "; ".join(loi), [], {})
         return ""
@@ -150,21 +158,26 @@ def lam(page, v, luu, anh):
     if (fk.nth(1).input_value() or "").strip() != "Nhà cung cấp":
         if not _chon(page, fk.nth(1), "Nhà cung cấp"):
             raise Dung("chưa chọn được loại nhập hàng 'Nhà cung cấp'")
-    fk.nth(2).click(); _cho(page, 1200)   # danh sách nhà cung cấp trên Nhanh (dò 01/12: "Xưởng Jeans TRỊNH (0866113115)"…)
-    ds_ncc = page.evaluate("""() => [...document.querySelectorAll('.dropOptions .item')].filter(x => x.offsetParent)
-        .map(x => x.innerText.trim()).filter(x => x && x !== '--')""")
-    page.keyboard.press("Escape"); _cho(page, 500)
-    ten_ncc, ly = khop_ncc(v["ncc"], ds_ncc)
+    # Nhanh đổi giao diện 12/2026: Escape không đóng danh sách NCC, bấm lại ô thì kẹt 30s → chọn luôn trong danh sách đang mở.
+    doc_ds = """() => [...document.querySelectorAll('.dropOptions .item')].filter(x => x.offsetParent)
+        .map(x => x.innerText.trim()).filter(x => x && x !== '--')"""
+    fk.nth(2).click(); _cho(page, 1200)
+    ten_ncc, ly = khop_ncc(v["ncc"], page.evaluate(doc_ds))
+    if not ten_ncc and "không khớp" in ly:   # danh sách dài: gõ vào ô tìm của danh sách rồi đọc lại
+        page.keyboard.type(str(v["ncc"]).split()[-1], delay=60); _cho(page, 1500)
+        ten_ncc, ly = khop_ncc(v["ncc"], page.evaluate(doc_ds))
     if not ten_ncc:
         raise Dung(ly + " → kho gõ lại /hangve với NCC đúng tên trên Nhanh")
-    if not _chon(page, fk.nth(2), ten_ncc) or bo_dau(fk.nth(2).input_value()) != bo_dau(ten_ncc):
+    ok = page.evaluate("""(chu) => { const it = [...document.querySelectorAll('.dropOptions .item')].find(x => x.offsetParent
+        && x.innerText.trim() === chu); if (it) it.click(); return !!it; }""", ten_ncc)
+    _cho(page, 900)
+    if not ok or bo_dau(fk.nth(2).input_value()) != bo_dau(ten_ncc):
         raise Dung(f"chưa chọn được nhà cung cấp {ten_ncc}")
     v["ncc_nhanh"] = ten_ncc
     tim = page.locator("input[placeholder='(F3) Tìm sản phẩm']").first
-    bang = page.locator("table", has_text="Thành tiền").first
     for sku, n in v["ds"]:
         tim.click(click_count=3); page.keyboard.type(sku, delay=40); page.keyboard.press("Enter"); _cho(page, 2000)
-        dong = bang.locator("tbody tr", has_text=re.compile(r"\b" + re.escape(sku) + r"\b"))
+        dong = page.locator("tbody tr:visible").filter(has=page.get_by_text(sku, exact=True))   # textContent dính mã vạch vào SKU → so đúng phần tử
         if dong.count() != 1:
             raise Dung(f"không thêm được đúng 1 dòng {sku}")
         o_sl = [i for i in dong.first.locator("input[type=text]").all() if i.is_visible()]

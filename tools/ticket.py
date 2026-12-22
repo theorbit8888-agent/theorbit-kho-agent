@@ -181,6 +181,10 @@ def tsend(chat, text, btns=None, reply_to=None, force=False):
     if reply_to:
         body["reply_parameters"] = {"message_id": reply_to, "allow_sending_without_reply": True}
     r = TG.api("sendMessage", body)
+    if not r.get("ok") and "parse entities" in str(r.get("description")):   # chữ có ký tự "<" lạ → gửi chữ thường, đừng mất tin
+        body.pop("parse_mode")
+        body["text"] = re.sub(r"</?(b|i|u|s|code|pre|a)\b[^>]*>", "", text)[:4000].replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        r = TG.api("sendMessage", body)
     if not r.get("ok"):
         print(time.strftime("%H:%M"), "ticket: gửi lỗi", chat, r.get("description"), flush=True)
         return None

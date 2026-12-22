@@ -378,12 +378,30 @@ def bien_ban(page, k, log, hang=None):
         nut = sel.locator("xpath=ancestor::div[contains(@class,'input-group')][1]").locator(
             "div.input-group-text.cursor-pointer", has=page.locator("i.ph-plus")).first
         nut.click(timeout=10000); _cho(page, 1500)
-        m = page.locator(".modal:visible").last
+        # đúng bảng "Thêm biên bản" (04/12/2026: lượt 13h có popup khác che → .modal:visible.last là popup lạ, 11 kiện lỗi nth(1));
+        # chờ đủ 3 ô chọn, lỗi thì đóng popup + mở lại 1 lần
+        for lan in (1, 2):
+            m = page.locator(".modal:visible", has_text="Thêm biên bản").last
+            try:
+                m.locator("select").nth(2).wait_for(state="attached", timeout=10000)
+                break
+            except Exception:
+                if lan == 2: raise Dung("bảng Thêm biên bản không hiện đủ ô chọn (có popup lạ?)")
+                page.keyboard.press("Escape"); _cho(page, 800)
+                nut.click(timeout=10000); _cho(page, 1500)
         m.locator("input.fakeInput").first.click(); _cho(page, 800)
         page.locator(".dropOptions:visible .item", has_text=KHO_TEN).first.click(); _cho(page, 600)
         ss = m.locator("select")
-        ss.nth(0).select_option(label=s["hang"]); ss.nth(1).select_option(label="Nhận HVC hoàn về")
-        ss.nth(2).select_option(label=s["bb"])
+        ss.nth(0).select_option(label=s["hang"], timeout=10000); _cho(page, 600)
+        # từ 04/12/2026 Nhanh KHOÁ ô "Loại" + "Loại biên bản" (đã điền sẵn theo sàn của trang addreturn) → ô khoá thì chỉ kiểm tra đúng giá trị
+        for i, mong in ((1, "Nhận HVC hoàn về"), (2, s["bb"])):
+            o = ss.nth(i)
+            if o.is_disabled():
+                co = (o.evaluate("e=>e.selectedOptions[0]?e.selectedOptions[0].text:''") or "").strip()
+                if co != mong:
+                    raise Dung(f"ô khoá '{co}' ≠ '{mong}'")
+            else:
+                o.select_option(label=mong, timeout=10000)
         m.locator("textarea").first.fill(f"NHẬP HÀNG HOÀN NGÀY {dd} (bot)")
         m.locator("button.btn-success").first.click(); _cho(page, 2500)
         page.reload(wait_until="domcontentloaded"); _cho(page, 3000)
