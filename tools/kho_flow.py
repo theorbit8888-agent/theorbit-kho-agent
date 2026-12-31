@@ -1709,7 +1709,7 @@ MAU = {
     "chotdi": "/chotdi\n(sàn | cần gửi | đã đóng | đã bàn giao | huỷ)\nTikTok 0 0 0 0\nShopee 0 0 0 0\nWeb 0 0 0 0",
     "chothoan": "/chothoan\n(dán MVĐ sàn báo đã hoàn, mỗi dòng 1 mã)",
     "kiemkho": "/kiemkho\n(SKU | tồn Nhanh | đếm thực tế)\nSO-A4-RIVET-S 12 12",
-    "dathang": "/dathang\nMẫu: DRIFT CAR, ISOLENT TEE\nSL: 250\nSize: M:L:XL = 1:1:1\nVề: 15 ngày\nNgười: Huyền",
+    "dathang": "/dathang\nMẫu: DRIFT CAR, ISOLENT TEE\nSL: 250\nSize: M:L:XL = 1:1:1\nVề: 15 ngày\nNgười: Ái My",
 }
 
 
@@ -1980,7 +1980,7 @@ def san_bao(d, send=False, luon=False):
 
 
 # ======================= tag quản lý khi báo lệch =======================
-QL_TEN = ["Ái My", "Trang", "Huyền"]   # tên trong ~/orbit-runtime/lich/ca.json → "nguoi"; + chủ shop (OWNER_TELE_ID)
+QL_TEN = ["Ái My", "Trang"]   # tên trong ~/orbit-runtime/lich/ca.json → "nguoi"; + chủ shop (OWNER_TELE_ID)
 
 
 def ql_tag():

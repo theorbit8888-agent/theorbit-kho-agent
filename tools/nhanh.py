@@ -53,14 +53,42 @@ def _cdp_san(pw):
     """Chrome thường mở bằng tools/chrome_bot.sh (cổng 9333, hồ sơ riêng của bot) → nối vào đó. Không có thì None."""
     try:
         import urllib.request
-        urllib.request.urlopen(CDP + "/json/version", timeout=2).read()
+        urllib.request.urlopen(CDP + "/json/version", timeout=6).read()
         return _NoiSan(pw.chromium.connect_over_cdp(CDP).contexts[0])
     except Exception:
         return None
 
 
+def _profile_dang_giu():
+    """SingletonLock của hồ sơ trỏ tới 'host-pid'. Trả pid nếu tiến trình còn sống; khoá mồ côi (pid chết) thì xoá và trả None."""
+    lk = os.path.join(PROFILE, "SingletonLock")
+    try:
+        pid = int(os.readlink(lk).rsplit("-", 1)[1])
+    except Exception:
+        return None
+    try:
+        os.kill(pid, 0)
+        return pid
+    except ProcessLookupError:
+        for n in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+            try:
+                os.unlink(os.path.join(PROFILE, n))
+            except OSError:
+                pass
+        return None
+    except PermissionError:
+        return pid
+
+
 def _ctx(pw, headless):
     c = _cdp_san(pw)
+    for _ in range(5):   # 30/12: job khieunai 10:00 29/12 thấy cổng 9333 chậm 2s → tự mở Chrome thứ 2 trên cùng hồ sơ → SingletonLock chết. Chrome kho còn sống thì chờ, không mở thêm.
+        if c is not None or not _profile_dang_giu():
+            break
+        time.sleep(6)
+        c = _cdp_san(pw)
+    if c is None and _profile_dang_giu():
+        raise RuntimeError("Chrome kho đang giữ hồ sơ nhanh-chrome nhưng cổng 9333 không trả lời — không mở Chrome thứ 2")
     if c is not None:   # 03/12/2026: Chrome do Playwright mở bị Nhanh chặn "xác minh con người" → dùng Chrome thường chạy sẵn
         return c
     os.makedirs(PROFILE, exist_ok=True)

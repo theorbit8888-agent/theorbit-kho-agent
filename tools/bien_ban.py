@@ -220,7 +220,7 @@ def vi_pham(bp):
 def rows():
     try:
         return [r for r in TG.rows(BANG, fresh=True) if r.get("Mã")]
-    except Exception:
+    except (Exception, SystemExit):  # bảng BB chưa tạo (chưa bật lập thật) = sổ rỗng; TG.kho thoát bằng sys.exit
         return []
 
 
