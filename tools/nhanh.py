@@ -54,7 +54,12 @@ def _cdp_san(pw):
     try:
         import urllib.request
         urllib.request.urlopen(CDP + "/json/version", timeout=6).read()
-        return _NoiSan(pw.chromium.connect_over_cdp(CDP).contexts[0])
+    except Exception:
+        return None
+    import cdp_kiem
+    cdp_kiem.kiem(CDP)   # tab treo: đóng nếu là tab bot, không thì báo rõ tên trang (TabTreo)
+    try:
+        return _NoiSan(pw.chromium.connect_over_cdp(CDP, timeout=60000).contexts[0])
     except Exception:
         return None
 
